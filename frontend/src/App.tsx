@@ -1,7 +1,10 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import AdminDashboard from './components/AdminDashboard'
-import AsciiBackdrop from './components/AsciiBackdrop'
 import CitizenVoiceApp from './components/CitizenVoiceApp'
+
+// three.js is most of the bundle and none of the interface depends on it, so
+// the drawing loads after the page is usable and on its own chunk.
+const AsciiBackdrop = lazy(() => import('./components/AsciiBackdrop'))
 import { api, ApiError } from './lib/api'
 import type { Capabilities } from './types'
 
@@ -26,56 +29,42 @@ export default function App() {
 
   return (
     <div className="relative min-h-full">
-      <AsciiBackdrop />
+      <Suspense fallback={null}>
+        <AsciiBackdrop recede={mode === 'admin'} />
+      </Suspense>
 
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-ink-980/85 backdrop-blur">
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-center gap-3">
-            <div className="grid h-11 w-11 place-items-center border border-saffron-400/60 bg-saffron-400/10 text-xl font-black text-saffron-400">
-              ನ
-            </div>
-            <div>
-              <h1 className="font-mono text-base font-bold leading-tight tracking-[0.2em] text-slate-50">
-                NAMMAVOICE
-              </h1>
-              <p className="font-mono text-[10px] tracking-wider text-slate-500">
-                voice-first civic console · ಕನ್ನಡ · తెలుగు · हिंदी · EN
-              </p>
-            </div>
+      {/* The masthead is a line of text, not a bar: the name, the one switch,
+          and a hairline underneath. */}
+      <header className="sticky top-0 z-30 bg-canvas/75 backdrop-blur-sm">
+        <div className="mx-auto flex w-full max-w-6xl items-baseline justify-between gap-4 px-6 py-5">
+          <div className="flex items-baseline gap-3">
+            <span className="font-sans text-[15px] font-medium tracking-[0.14em] text-ink">NammaVoice</span>
+            <span className="hidden text-xs text-ink-faint sm:inline">Bengaluru</span>
           </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <CapabilityPills capabilities={capabilities} />
-            <nav
-              className="flex border border-white/15 bg-ink-900/70 p-0.5"
-              aria-label="Switch between the citizen app and the admin dashboard"
-            >
-              <ModeButton active={mode === 'citizen'} onClick={() => setMode('citizen')}>
-                citizen
-              </ModeButton>
-              <ModeButton active={mode === 'admin'} onClick={() => setMode('admin')}>
-                admin
-              </ModeButton>
-            </nav>
-          </div>
+          <nav className="flex items-baseline gap-5" aria-label="Switch between the citizen app and the admin view">
+            <ModeButton active={mode === 'citizen'} onClick={() => setMode('citizen')}>
+              report
+            </ModeButton>
+            <ModeButton active={mode === 'admin'} onClick={() => setMode('admin')}>
+              desk
+            </ModeButton>
+          </nav>
+        </div>
+        <div className="mx-auto w-full max-w-6xl px-6">
+          <div className="rule" />
         </div>
       </header>
 
       {apiError && (
-        <div className="mx-auto mt-4 max-w-7xl px-4">
-          <div className="card border-brick-500/40 bg-brick-500/10 p-4 text-sm text-brick-300">
-            <p className="font-mono text-xs uppercase tracking-wider text-brick-400">api unreachable</p>
-            <p className="mt-1">{apiError}</p>
-            <p className="mt-1 font-mono text-[11px] text-brick-300/70">
-              $ uvicorn app.main:app --reload --port 8000
-            </p>
-          </div>
+        <div className="mx-auto w-full max-w-6xl px-6 pt-6">
+          <p className="text-sm text-clay">
+            {apiError}{' '}
+            <span className="text-ink-faint">Start the API with uvicorn app.main:app --port 8000.</span>
+          </p>
         </div>
       )}
 
-      {/* The backdrop occupies the lower left, so the interface is a single
-          narrow column pushed to the right of it on wide screens. */}
-      <main className="mx-auto w-full max-w-3xl px-4 py-6 xl:mr-[7vw] xl:ml-auto 2xl:max-w-4xl">
+      <main className="mx-auto w-full max-w-6xl px-6 py-10 lg:py-14">
         {mode === 'citizen' ? (
           <CitizenVoiceApp capabilities={capabilities} />
         ) : (
@@ -83,15 +72,20 @@ export default function App() {
         )}
       </main>
 
-      <footer className="relative mx-auto w-full max-w-3xl px-4 pb-10 pt-4 xl:mr-[7vw] xl:ml-auto 2xl:max-w-4xl">
-        <p className="border-t border-white/10 pt-3 font-mono text-[10px] leading-relaxed text-slate-600">
-          Routed through{' '}
-          <span className="text-saffron-400/80">
-            {capabilities?.submission_channel ?? 'NammaVoice Verified Demo Bridge (Simulated Administrative Updates)'}
-          </span>
-          . No authorised government portal API: status changes are simulated, not acknowledgements from BBMP
-          Sahaaya, Swachhata or any other portal.
-        </p>
+      <footer className="mx-auto w-full max-w-6xl px-6 pb-12">
+        <div className="rule" />
+        <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2 pt-4">
+          <p className="max-w-xl text-xs leading-relaxed text-ink-faint">
+            Routed through{' '}
+            <span className="text-leaf-200">
+              {capabilities?.submission_channel ??
+                'NammaVoice Verified Demo Bridge (Simulated Administrative Updates)'}
+            </span>
+            . There is no authorised government portal API here, so status changes are simulated, never
+            acknowledgements from BBMP Sahaaya or Swachhata.
+          </p>
+          <CapabilityLine capabilities={capabilities} />
+        </div>
       </footer>
     </div>
   )
@@ -111,37 +105,24 @@ function ModeButton({
       type="button"
       onClick={onClick}
       aria-current={active ? 'page' : undefined}
-      className={`px-3 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider transition ${
-        active ? 'bg-saffron-400 text-ink-980' : 'text-slate-400 hover:text-saffron-300'
+      className={`pb-1 text-sm transition ${
+        active
+          ? 'border-b border-leaf-200 text-leaf-200'
+          : 'border-b border-transparent text-ink-faint hover:text-ink-muted'
       }`}
     >
-      {active ? `[${children}]` : children}
+      {children}
     </button>
   )
 }
 
-function CapabilityPills({ capabilities }: { capabilities: Capabilities | null }) {
+/** What is actually live, stated plainly. No badges, no colour coding. */
+function CapabilityLine({ capabilities }: { capabilities: Capabilities | null }) {
   if (!capabilities) return null
-  const items = [
-    { label: 'stt', on: capabilities.stt.enabled, title: `Bodhan ${capabilities.stt.model}` },
-    { label: 'tts', on: capabilities.tts.enabled, title: `Bodhan ${capabilities.tts.model}` },
-    { label: 'agent', on: capabilities.agent.enabled, title: capabilities.agent.model },
+  const parts = [
+    `speech ${capabilities.stt.enabled ? 'live' : 'off'}`,
+    `voice ${capabilities.tts.enabled ? 'live' : 'browser'}`,
+    `model ${capabilities.agent.enabled ? (capabilities.agent.model.split('/').pop() ?? 'on') : 'keyword fallback'}`,
   ]
-  return (
-    <div className="flex items-center gap-1.5">
-      {items.map((item) => (
-        <span
-          key={item.label}
-          title={`${item.title} — ${item.on ? 'live' : 'unavailable, using fallback'}`}
-          className={`chip ${
-            item.on
-              ? 'border-metro-500/40 bg-metro-500/10 text-metro-300'
-              : 'border-saffron-500/40 bg-saffron-500/10 text-saffron-300'
-          }`}
-        >
-          {item.on ? '●' : '○'} {item.label}
-        </span>
-      ))}
-    </div>
-  )
+  return <p className="font-mono text-[10px] tracking-wider text-ink-faint">{parts.join('   ·   ')}</p>
 }
