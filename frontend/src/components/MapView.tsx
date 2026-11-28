@@ -2,7 +2,6 @@ import { useEffect, useMemo } from 'react'
 import { Circle, CircleMarker, MapContainer, Popup, TileLayer, Tooltip, useMap } from 'react-leaflet'
 import {
   CATEGORY_COLOR,
-  CATEGORY_ICON,
   CATEGORY_LABEL,
   STATUS_LABEL,
   type Cluster,
@@ -57,7 +56,7 @@ export default function MapView({
   }, [focus, located])
 
   return (
-    <div className={`relative overflow-hidden border border-white/10 ${className}`} style={{ height }}>
+    <div className={`relative overflow-hidden border border-ink/[0.12] ${className}`} style={{ height }}>
       <MapContainer center={center} zoom={focus ? 17 : 12} className="h-full w-full" scrollWheelZoom>
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -74,10 +73,10 @@ export default function MapView({
             center={[cluster.centroid_latitude, cluster.centroid_longitude]}
             radius={cluster.radius_meters}
             pathOptions={{
-              color: cluster.merged ? '#22c55e' : '#f59f1a',
+              color: cluster.merged ? '#44683d' : '#b2543a',
               weight: 1.5,
               dashArray: cluster.merged ? undefined : '5 4',
-              fillColor: cluster.merged ? '#22c55e' : '#f59f1a',
+              fillColor: cluster.merged ? '#44683d' : '#b2543a',
               fillOpacity: 0.1,
             }}
           >
@@ -93,7 +92,7 @@ export default function MapView({
           <Circle
             center={[focus.latitude, focus.longitude]}
             radius={focusRadius}
-            pathOptions={{ color: '#60a5fa', weight: 1.5, fillColor: '#60a5fa', fillOpacity: 0.12 }}
+            pathOptions={{ color: '#7d6aa8', weight: 1.5, fillColor: '#7d6aa8', fillOpacity: 0.12 }}
           />
         ) : null}
 
@@ -106,7 +105,7 @@ export default function MapView({
               center={[complaint.latitude as number, complaint.longitude as number]}
               radius={isSelected ? 11 : 7}
               pathOptions={{
-                color: isSelected ? '#ffffff' : CATEGORY_COLOR[complaint.category],
+                color: isSelected ? '#23281f' : CATEGORY_COLOR[complaint.category],
                 weight: isSelected ? 3 : 2,
                 fillColor: CATEGORY_COLOR[complaint.category],
                 fillOpacity: complaint.status === 'resolved' ? 0.25 : isDuplicate ? 0.45 : 0.85,
@@ -115,13 +114,11 @@ export default function MapView({
             >
               <Popup>
                 <div className="space-y-1">
-                  <div className="font-semibold">
-                    {CATEGORY_ICON[complaint.category]} {complaint.ticket_id}
-                  </div>
-                  <div className="text-slate-300">{CATEGORY_LABEL[complaint.category]}</div>
+                  <div className="font-mono font-semibold">{complaint.ticket_id}</div>
+                  <div className="text-ink-muted">{CATEGORY_LABEL[complaint.category]}</div>
                   <div>{STATUS_LABEL[complaint.status]}</div>
                   {complaint.location_text && (
-                    <div className="text-slate-400">As described: {complaint.location_text}</div>
+                    <div className="text-ink-faint">As described: {complaint.location_text}</div>
                   )}
                   {isDuplicate && <div className="text-saffron-300">Marked duplicate after cluster merge</div>}
                 </div>
@@ -131,7 +128,7 @@ export default function MapView({
         })}
       </MapContainer>
 
-      <div className="pointer-events-none absolute bottom-2 left-2 z-[400] border border-white/10 bg-ink-980/85 px-2.5 py-1.5 text-[10px] text-slate-300">
+      <div className="pointer-events-none absolute bottom-2 left-2 z-[400] border border-ink/[0.12] bg-canvas/90 px-2.5 py-1.5 text-[10px] text-ink-muted">
         <div className="flex items-center gap-3">
           {(Object.keys(CATEGORY_LABEL) as Array<keyof typeof CATEGORY_LABEL>).map((category) => (
             <span key={category} className="flex items-center gap-1">

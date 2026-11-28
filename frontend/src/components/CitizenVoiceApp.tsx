@@ -14,7 +14,6 @@ import {
   type RecordingHandle,
 } from '../lib/speech'
 import {
-  CATEGORY_ICON,
   CATEGORY_LABEL,
   DEPARTMENT_LABEL,
   LANGUAGE_LABEL,
@@ -30,14 +29,6 @@ import MapView from './MapView'
 
 /** The five states of the voice intake flow. */
 type FlowState = 'idle' | 'listening' | 'transcribing' | 'thinking' | 'result'
-
-const FLOW_LABEL: Record<FlowState, string> = {
-  idle: 'Ready',
-  listening: 'Listening',
-  transcribing: 'Transcribing',
-  thinking: 'Understanding',
-  result: 'Done',
-}
 
 const SAMPLES: Array<{ language: Language; text: string }> = [
   {
@@ -113,13 +104,13 @@ export default function CitizenVoiceApp({ capabilities }: Props) {
     async (
       text: string,
       provider: 'bodhan-indic-transcribe' | 'client-web-speech' | null,
-      // Explicit override: a sample button sets the language and sends in the
-      // same click, and the state update has not applied yet at that point.
+      // Explicit override: a sample sets the language and sends in the same
+      // click, and the state update has not applied at that point.
       languageOverride?: Language,
     ) => {
       const cleaned = text.trim()
       if (!cleaned) {
-        setError('I did not catch anything. Please speak again or type your complaint.')
+        setError('I did not catch anything. Please speak again, or type it.')
         setFlow('idle')
         return
       }
@@ -153,18 +144,18 @@ export default function CitizenVoiceApp({ capabilities }: Props) {
     setTranscript('')
     setInterim('')
 
-    // Browser recognition only when the server has no STT key: Bodhan handles
-    // code-mixed Indian speech far better than the browser engine does.
+    // Browser recognition only when the server has no speech key: Bodhan
+    // handles code-mixed Indian speech far better than the browser engine.
     if (!sttLive || !micSupported()) {
       if (!webSpeechSupported()) {
-        setError('Speech input is unavailable here. Please type your complaint below.')
+        setError('Speech input is unavailable in this browser. Please type it instead.')
         return
       }
       setFlow('listening')
       setNotice(
         sttLive
           ? 'This browser cannot record audio, so the browser speech engine is being used.'
-          : 'Bodhan speech to text is not configured on the server, so the browser speech engine is being used. It is weaker on code-mixed speech.',
+          : 'Server speech to text is not configured, so the browser engine is being used. It is weaker on code-mixed speech.',
       )
       webSpeechRef.current = startWebSpeech(language, {
         onInterim: setInterim,
@@ -191,7 +182,7 @@ export default function CitizenVoiceApp({ capabilities }: Props) {
       frameRef.current = requestAnimationFrame(tick)
       setFlow('listening')
     } catch {
-      setError('Microphone permission was denied. You can type your complaint instead.')
+      setError('Microphone permission was denied. You can type it instead.')
       setFlow('idle')
     }
   }, [language, sendTranscript, sttLive])
@@ -210,7 +201,7 @@ export default function CitizenVoiceApp({ capabilities }: Props) {
     try {
       const audio = await handle.stop()
       if (audio.size < 1200) {
-        setError('That recording was too short. Hold the button while you speak.')
+        setError('That recording was too short. Hold while you speak.')
         setFlow('idle')
         return
       }
@@ -218,7 +209,7 @@ export default function CitizenVoiceApp({ capabilities }: Props) {
       await sendTranscript(result.transcript, result.provider)
     } catch (transcribeError) {
       const message = transcribeError instanceof ApiError ? transcribeError.message : 'Transcription failed.'
-      setError(`${message} You can type your complaint instead.`)
+      setError(`${message} You can type it instead.`)
       setFlow('idle')
     }
   }, [language, sendTranscript, stopMeter])
@@ -238,7 +229,7 @@ export default function CitizenVoiceApp({ capabilities }: Props) {
           setNotice('Spoken with the browser voice: server text to speech is not available.')
         }
       } catch (speakError) {
-        // Server TTS refused, so fall back rather than leaving the citizen in silence.
+        // Server speech refused, so fall back rather than leave silence.
         if (!speakWithBrowser(text, replyLanguage)) {
           setNotice(speakError instanceof ApiError ? speakError.message : 'Could not speak the reply.')
         } else {
@@ -265,315 +256,205 @@ export default function CitizenVoiceApp({ capabilities }: Props) {
     setSttProvider(null)
   }
 
+  const busy = flow === 'transcribing' || flow === 'thinking'
+  const listening = flow === 'listening'
+
   return (
-    <div className="space-y-5">
-      <section className="space-y-4">
-        <FlowStrip flow={flow} />
+    <div className="max-w-2xl space-y-14">
+      <section>
+        <h1 className="display text-[clamp(30px,4.2vw,46px)] leading-[1.08]">
+          Report a problem.
+          <br />
+          <span className="text-ink-muted">Just speak.</span>
+        </h1>
+        <p className="mt-5 max-w-md text-[15px] leading-relaxed text-ink-muted">
+          Kannada, Telugu, Hindi or English — or any mix of them, the way you would actually say it.
+        </p>
 
-        <div className="card p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="font-mono text-sm font-bold uppercase tracking-[0.18em] text-slate-100">report a civic problem</h2>
-              <p className="mt-0.5 text-xs text-slate-400">
-                Speak naturally. Mixing English with Kannada, Telugu or Hindi is fine.
-              </p>
-            </div>
-            <div className="flex gap-1 border border-white/10 bg-ink-980/60 p-1">
-              {(Object.keys(LANGUAGE_LABEL) as Language[]).map((code) => (
-                <button
-                  key={code}
-                  type="button"
-                  onClick={() => setLanguage(code)}
-                  disabled={flow === 'listening' || flow === 'transcribing'}
-                  className={`px-2.5 py-1 text-xs font-semibold transition disabled:opacity-40 ${
-                    language === code ? 'bg-rain-500 text-white' : 'text-slate-300 hover:bg-white/5'
-                  }`}
-                >
-                  {LANGUAGE_LABEL[code]}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="mt-5 flex flex-col items-center gap-3">
-            <MicButton
-              flow={flow}
-              level={level}
-              onStart={beginListening}
-              onStop={stopListening}
-              disabled={flow === 'transcribing' || flow === 'thinking'}
-            />
-            <p className="text-center text-xs text-slate-400">
-              {flow === 'listening'
+        {/* The one focal control, with the live level beside it. */}
+        <div className="mt-10 flex flex-wrap items-center gap-6">
+          <MicButton
+            listening={listening}
+            busy={busy}
+            level={level}
+            onStart={beginListening}
+            onStop={stopListening}
+          />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm text-ink-muted">
+              {listening
                 ? 'Listening. Press again when you are done.'
                 : flow === 'transcribing'
-                  ? `Transcribing with Bodhan ${capabilities?.stt.model ?? 'indic-transcribe'}...`
+                  ? 'Transcribing.'
                   : flow === 'thinking'
-                    ? 'Working out the category and checking for duplicate reports...'
+                    ? 'Working out the category, checking for reports nearby.'
                     : flow === 'result'
-                      ? 'Press the microphone to report something else.'
-                      : 'Press the microphone and describe the problem.'}
+                      ? 'Press to report something else.'
+                      : 'Press and describe the problem.'}
             </p>
-            {interim && <p className="text-center text-sm text-slate-300">{interim}</p>}
-          </div>
-
-          <LocationRow
-            state={locationState}
-            location={location}
-            onShare={shareLocation}
-            onClear={() => {
-              setLocation(null)
-              setLocationState('idle')
-            }}
-          />
-
-          <TypedFallback
-            disabled={flow === 'listening' || flow === 'transcribing' || flow === 'thinking'}
-            onSubmit={(text) => void sendTranscript(text, null)}
-          />
-
-          <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-white/10 pt-3">
-            <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-slate-600">try</span>
-            <div className="flex flex-wrap gap-x-3 gap-y-1">
-              {SAMPLES.map((sample) => (
-                <button
-                  key={sample.language}
-                  type="button"
-                  disabled={flow === 'thinking' || flow === 'transcribing'}
-                  onClick={() => {
-                    setLanguage(sample.language)
-                    void sendTranscript(sample.text, null, sample.language)
-                  }}
-                  className="font-mono text-[11px] text-slate-500 underline-offset-4 transition hover:text-saffron-400 hover:underline disabled:opacity-40"
-                  title={sample.text}
-                >
-                  {LANGUAGE_LABEL[sample.language]}
-                </button>
-              ))}
-            </div>
+            {interim && <p className="mt-1 text-sm text-ink">{interim}</p>}
           </div>
         </div>
 
-        {error && (
-          <div className="card animate-risein border-brick-500/40 bg-brick-500/10 p-4 text-sm text-brick-300">
-            {error}
+        {/* Everything secondary lives on one quiet line. */}
+        <div className="rule mt-10 flex flex-wrap items-center gap-x-8 gap-y-3 pt-4 text-sm">
+          <div className="flex items-center gap-3">
+            {(Object.keys(LANGUAGE_LABEL) as Language[]).map((code) => (
+              <button
+                key={code}
+                type="button"
+                onClick={() => setLanguage(code)}
+                disabled={listening || flow === 'transcribing'}
+                className={`transition disabled:opacity-40 ${
+                  language === code ? 'text-leaf-200' : 'text-ink-faint hover:text-ink-muted'
+                }`}
+              >
+                {LANGUAGE_LABEL[code]}
+              </button>
+            ))}
           </div>
-        )}
-        {notice && !error && (
-          <div className="card animate-risein border-saffron-500/40 bg-saffron-500/10 p-4 text-xs text-saffron-300">
-            {notice}
-          </div>
-        )}
 
-        {transcript && (
-          <div className="card animate-risein p-4">
-            <div className="flex items-center justify-between">
-              <p className="label">What you said</p>
-              <div className="flex gap-1.5">
-                {sttProvider && (
-                  <span className="chip border-white/10 bg-white/5 text-slate-400">
-                    {sttProvider === 'bodhan-indic-transcribe'
-                      ? `Bodhan ${capabilities?.stt.model ?? 'indic-transcribe'}`
-                      : sttProvider === 'client-web-speech'
-                        ? 'Browser speech engine'
-                        : 'Typed'}
-                  </span>
-                )}
-                {response?.draft.is_code_mixed && (
-                  <span className="chip border-rain-500/30 bg-rain-500/10 text-rain-400">Code-mixed</span>
-                )}
-              </div>
-            </div>
-            <p className="mt-2 text-sm leading-relaxed text-slate-100">{transcript}</p>
-          </div>
-        )}
+          {location ? (
+            <span className="text-ink-faint">
+              location shared ±{Math.round(location.accuracy)} m{' '}
+              <button
+                type="button"
+                className="link ml-1"
+                onClick={() => {
+                  setLocation(null)
+                  setLocationState('idle')
+                }}
+              >
+                remove
+              </button>
+            </span>
+          ) : (
+            <button type="button" className="link" onClick={shareLocation} disabled={locationState === 'asking'}>
+              {locationState === 'asking' ? 'asking…' : 'share my location'}
+            </button>
+          )}
+        </div>
 
-        {response && (
-          <ResultCard
-            response={response}
-            speaking={speaking}
-            onSpeak={() => void speakReply(response.reply_text, response.reply_language)}
-            onReset={reset}
-            canSpeak={(capabilities?.tts.enabled ?? false) || browserSpeechSupported()}
-          />
-        )}
+        <TypedEntry
+          disabled={listening || busy}
+          onSubmit={(text) => void sendTranscript(text, null)}
+        />
 
-        {response?.thinking?.length ? <ThinkingTrace steps={response.thinking} model={response.agent_model} /> : null}
+        <p className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-faint">
+          <span>try</span>
+          {SAMPLES.map((sample) => (
+            <button
+              key={sample.language}
+              type="button"
+              disabled={busy}
+              title={sample.text}
+              onClick={() => {
+                setLanguage(sample.language)
+                void sendTranscript(sample.text, null, sample.language)
+              }}
+              className="text-ink-muted underline-offset-[5px] transition hover:text-leaf-200 hover:underline disabled:opacity-40"
+            >
+              {LANGUAGE_LABEL[sample.language]}
+            </button>
+          ))}
+        </p>
       </section>
 
-      <aside className="space-y-4">
-        {response?.complaint ? (
-          <div className="card overflow-hidden">
-            <div className="border-b border-white/10 px-4 py-3">
-              <p className="label">Where this ticket sits</p>
-            </div>
-            <MapView
-              complaints={[response.complaint]}
-              focus={
-                response.complaint.latitude != null && response.complaint.longitude != null
-                  ? {
-                      latitude: response.complaint.latitude,
-                      longitude: response.complaint.longitude,
-                    }
-                  : null
-              }
-              focusRadius={capabilities?.duplicate_radius_meters ?? 30}
-              height="300px"
-            />
-          </div>
-        ) : null}
+      {error && <p className="text-sm text-clay">{error}</p>}
+      {notice && !error && <p className="text-xs leading-relaxed text-ink-faint">{notice}</p>}
 
-        <VoiceTracker
-          onSpeak={speakReply}
-          ttsEnabled={(capabilities?.tts.enabled ?? false) || browserSpeechSupported()}
+      {transcript && (
+        <section>
+          <p className="label">you said</p>
+          <p className="mt-3 text-[17px] leading-relaxed text-ink">{transcript}</p>
+          <p className="mt-2 text-xs text-ink-faint">
+            {sttProvider === 'bodhan-indic-transcribe'
+              ? `heard by ${capabilities?.stt.model ?? 'indic-transcribe'}`
+              : sttProvider === 'client-web-speech'
+                ? 'heard by the browser speech engine'
+                : 'typed'}
+            {response?.draft.is_code_mixed ? ' · code-mixed' : ''}
+          </p>
+        </section>
+      )}
+
+      {response && (
+        <Outcome
+          response={response}
+          speaking={speaking}
+          canSpeak={(capabilities?.tts.enabled ?? false) || browserSpeechSupported()}
+          radius={capabilities?.duplicate_radius_meters ?? 30}
+          onSpeak={() => void speakReply(response.reply_text, response.reply_language)}
+          onReset={reset}
         />
-      </aside>
+      )}
+
+      <Tracker
+        onSpeak={speakReply}
+        canSpeak={(capabilities?.tts.enabled ?? false) || browserSpeechSupported()}
+      />
     </div>
   )
 }
 
 // ---------------------------------------------------------------------
-function FlowStrip({ flow }: { flow: FlowState }) {
-  const states: FlowState[] = ['idle', 'listening', 'transcribing', 'thinking', 'result']
-  const activeIndex = states.indexOf(flow)
-  return (
-    <ol className="flex flex-wrap items-center gap-2 font-mono text-[11px] tracking-wider">
-      {states.map((state, index) => {
-        const done = index < activeIndex
-        const active = index === activeIndex
-        return (
-          <li key={state} className="flex items-center gap-2">
-            <span
-              className={
-                active
-                  ? 'text-saffron-400'
-                  : done
-                    ? 'text-metro-400/70'
-                    : 'text-slate-600'
-              }
-            >
-              {active ? '> ' : done ? '· ' : '  '}
-              {FLOW_LABEL[state].toLowerCase()}
-            </span>
-            {index < states.length - 1 && <span className="text-slate-700">/</span>}
-          </li>
-        )
-      })}
-    </ol>
-  )
-}
-
 function MicButton({
-  flow,
+  listening,
+  busy,
   level,
   onStart,
   onStop,
-  disabled,
 }: {
-  flow: FlowState
+  listening: boolean
+  busy: boolean
   level: number
   onStart: () => void
   onStop: () => void
-  disabled: boolean
 }) {
-  const listening = flow === 'listening'
-  const busy = flow === 'transcribing' || flow === 'thinking'
   const [tick, setTick] = useState(0)
 
-  // The waveform is redrawn on its own slow clock so it still moves while the
-  // level is steady, and stops entirely when nothing is being recorded.
+  // The waveform keeps its own slow clock, so it still moves at a steady
+  // level, and stops completely when nothing is being recorded.
   useEffect(() => {
     if (!listening && !busy) return undefined
     const timer = window.setInterval(() => setTick((value) => value + 1), 90)
     return () => window.clearInterval(timer)
   }, [listening, busy])
 
-  const meter = listening
-    ? asciiMeter(Math.max(level, 0.08), 34, tick)
-    : busy
-      ? asciiMeter(0.22, 34, tick)
-      : asciiMeter(0, 34, 0)
-
   return (
-    <div className="flex w-full flex-col items-center gap-3">
-      <div className="relative grid place-items-center">
-        {listening && (
-          <span className="absolute h-24 w-24 rounded-full bg-saffron-400/20 animate-pulsering" />
-        )}
-        <button
-          type="button"
-          onClick={listening ? onStop : onStart}
-          disabled={disabled}
-          aria-label={listening ? 'Stop recording' : 'Start recording'}
-          className={`relative grid h-24 w-24 place-items-center border-2 text-3xl transition disabled:opacity-50 ${
-            listening
-              ? 'border-saffron-300 bg-saffron-400 text-ink-980'
-              : busy
-                ? 'border-white/20 bg-ink-800 text-slate-500'
-                : 'border-saffron-400/60 bg-ink-800 text-saffron-400 hover:border-saffron-300 hover:bg-ink-700'
-          }`}
-        >
-          {busy ? <span className="animate-spin text-xl">◌</span> : listening ? '■' : '🎙'}
-        </button>
-      </div>
+    <div className="flex items-center gap-4">
+      <button
+        type="button"
+        onClick={listening ? onStop : onStart}
+        disabled={busy}
+        aria-label={listening ? 'Stop recording' : 'Start recording'}
+        className={`grid h-[74px] w-[74px] place-items-center rounded-full border transition disabled:opacity-40 ${
+          listening
+            ? 'border-leaf-300 bg-leaf-300 text-canvas'
+            : 'border-ink/45 text-ink hover:border-leaf-300 hover:bg-leaf-700/40'
+        }`}
+      >
+        {/* A disc while idle, a square while recording: press to stop. */}
+        <span className={`block ${listening ? 'h-4 w-4 bg-canvas' : 'h-4 w-4 rounded-full bg-current'}`} />
+      </button>
 
       <pre
         aria-hidden="true"
         className={`m-0 select-none overflow-hidden whitespace-pre font-mono text-xs leading-none tracking-tighter transition-colors ${
-          listening ? 'text-saffron-400' : busy ? 'text-rain-400/70' : 'text-white/10'
+          listening ? 'text-leaf-200' : busy ? 'text-ink-muted' : 'text-ink/15'
         }`}
       >
-        {meter}
+        {listening ? asciiMeter(Math.max(level, 0.08), 24, tick) : busy ? asciiMeter(0.2, 24, tick) : asciiMeter(0, 24, 0)}
       </pre>
     </div>
   )
 }
 
-function LocationRow({
-  state,
-  location,
-  onShare,
-  onClear,
-}: {
-  state: 'idle' | 'asking' | 'granted' | 'refused'
-  location: { latitude: number; longitude: number; accuracy: number } | null
-  onShare: () => void
-  onClear: () => void
-}) {
-  return (
-    <div className="mt-5 border-t border-white/10 pt-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <p className="label">Location</p>
-          <p className="mt-1 text-xs text-slate-400">
-            {location
-              ? `Device location shared: ${location.latitude.toFixed(5)}, ${location.longitude.toFixed(5)} (±${Math.round(
-                  location.accuracy,
-                )} m)`
-              : state === 'refused'
-                ? 'Not shared. Describe the place in words and it will be recorded exactly as you say it.'
-                : 'Optional. Sharing it lets NammaVoice spot reports about the same problem within 30 m.'}
-          </p>
-        </div>
-        {location ? (
-          <button type="button" className="btn-ghost" onClick={onClear}>
-            Remove
-          </button>
-        ) : (
-          <button type="button" className="btn-ghost" onClick={onShare} disabled={state === 'asking'}>
-            {state === 'asking' ? 'Asking...' : 'Share my location'}
-          </button>
-        )}
-      </div>
-    </div>
-  )
-}
-
-function TypedFallback({ disabled, onSubmit }: { disabled: boolean; onSubmit: (text: string) => void }) {
+function TypedEntry({ disabled, onSubmit }: { disabled: boolean; onSubmit: (text: string) => void }) {
   const [text, setText] = useState('')
   return (
     <form
-      className="mt-3"
+      className="mt-6 flex items-end gap-4"
       onSubmit={(event) => {
         event.preventDefault()
         if (!text.trim()) return
@@ -581,171 +462,159 @@ function TypedFallback({ disabled, onSubmit }: { disabled: boolean; onSubmit: (t
         setText('')
       }}
     >
-      <label className="label" htmlFor="typed-complaint">
-        Or type it
-      </label>
-      <div className="mt-1.5 flex gap-2">
-        <input
-          id="typed-complaint"
-          className="field"
-          value={text}
-          disabled={disabled}
-          onChange={(event) => setText(event.target.value)}
-          placeholder="ನಮ್ಮ area ನಲ್ಲಿ garbage ತುಂಬಾ ಇದೆ..."
-        />
-        <button type="submit" className="btn-primary" disabled={disabled || !text.trim()}>
-          Send
-        </button>
-      </div>
+      <input
+        className="field"
+        value={text}
+        disabled={disabled}
+        onChange={(event) => setText(event.target.value)}
+        placeholder="or type it"
+        aria-label="Type your complaint"
+      />
+      <button type="submit" className="link-strong shrink-0 pb-2" disabled={disabled || !text.trim()}>
+        send
+      </button>
     </form>
   )
 }
 
-function ResultCard({
+function Outcome({
   response,
   speaking,
   canSpeak,
+  radius,
   onSpeak,
   onReset,
 }: {
   response: VoiceChatResponse
   speaking: boolean
   canSpeak: boolean
+  radius: number
   onSpeak: () => void
   onReset: () => void
 }) {
   const complaint = response.complaint
   const draft = response.draft
+
   return (
-    <div className="card animate-risein overflow-hidden">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/10 p-4">
-        <div className="flex-1">
-          <p className="label">NammaVoice replied</p>
-          <p className="mt-1.5 text-sm leading-relaxed text-slate-100">{response.reply_text}</p>
-        </div>
-        <div className="flex gap-2">
+    <section className="space-y-10">
+      <div>
+        <p className="text-[19px] leading-relaxed text-ink">{response.reply_text}</p>
+        <div className="mt-4 flex flex-wrap gap-6">
           {canSpeak && (
-            <button type="button" className="btn-ghost" onClick={onSpeak} disabled={speaking}>
-              {speaking ? 'Speaking...' : '🔊 Hear it'}
+            <button type="button" className="link-strong" onClick={onSpeak} disabled={speaking}>
+              {speaking ? 'speaking…' : 'hear it'}
             </button>
           )}
-          <button type="button" className="btn-ghost" onClick={onReset}>
-            New report
+          <button type="button" className="link" onClick={onReset}>
+            new report
           </button>
         </div>
       </div>
 
       {response.needs_more_info && !complaint && (
-        <div className="border-b border-white/10 bg-saffron-500/10 p-4 text-xs text-saffron-300">
-          No ticket was created yet. NammaVoice only files a ticket once the category and the place are
-          clear, because it will not fill in a location on your behalf.
+        <p className="max-w-lg text-sm leading-relaxed text-ink-muted">
+          Nothing was filed yet. A ticket is only raised once the category and the place are both clear,
+          because the location is never filled in on your behalf.
           {draft.missing_fields.length > 0 && (
-            <span className="ml-1 text-saffron-300">Still needed: {draft.missing_fields.join(', ')}.</span>
+            <span className="text-ink-faint"> Still needed: {draft.missing_fields.join(', ')}.</span>
           )}
-        </div>
+        </p>
       )}
 
       {complaint && (
-        <div className="space-y-4 p-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="chip border-saffron-500/40 bg-saffron-500/10 font-mono text-saffron-400">
-              {complaint.ticket_id}
-            </span>
-            <span className="chip border-white/10 bg-white/5 text-slate-300">
-              {CATEGORY_ICON[complaint.category]} {CATEGORY_LABEL[complaint.category]}
-            </span>
-            <span className="chip border-white/10 bg-white/5 text-slate-300">
-              {DEPARTMENT_LABEL[complaint.department]}
-            </span>
-            <span className="chip border-rain-500/30 bg-rain-500/10 text-rain-400">
-              {STATUS_LABEL[complaint.status]}
-            </span>
-            <span className="chip border-white/10 bg-white/5 text-slate-400">severity {complaint.severity}</span>
+        <>
+          <div>
+            <p className="label">ticket</p>
+            <p className="mt-2 font-mono text-[26px] tracking-tight text-leaf-200">{complaint.ticket_id}</p>
+            <p className="mt-1 text-sm text-ink-muted">
+              {CATEGORY_LABEL[complaint.category]} · {DEPARTMENT_LABEL[complaint.department]} · severity{' '}
+              {complaint.severity}
+            </p>
           </div>
 
-          <dl className="grid gap-3 text-xs sm:grid-cols-2">
-            <div>
-              <dt className="label">Place, as you said it</dt>
-              <dd className="mt-1 text-slate-200">
-                {complaint.location_text ?? 'Not described in words; only the shared coordinates are on record.'}
-              </dd>
-            </div>
-            <div>
-              <dt className="label">Coordinates</dt>
-              <dd className="mt-1 text-slate-200">
-                {complaint.latitude != null && complaint.longitude != null
-                  ? `${complaint.latitude.toFixed(5)}, ${complaint.longitude.toFixed(5)} (${complaint.location_source.replace(/_/g, ' ')})`
-                  : 'None recorded. NammaVoice does not invent coordinates.'}
-              </dd>
-            </div>
-            <div className="sm:col-span-2">
-              <dt className="label">Summary sent to the department</dt>
-              <dd className="mt-1 text-slate-200">{complaint.summary_en}</dd>
-            </div>
+          <dl className="rule">
+            <Fact label="place, as you said it">
+              {complaint.location_text ?? 'Not described in words; only the shared coordinates are on record.'}
+            </Fact>
+            <Fact label="coordinates">
+              {complaint.latitude != null && complaint.longitude != null
+                ? `${complaint.latitude.toFixed(5)}, ${complaint.longitude.toFixed(5)} · ${complaint.location_source.replace(/_/g, ' ')}`
+                : 'None recorded. Nothing is invented.'}
+            </Fact>
+            <Fact label="sent to the department">{complaint.summary_en}</Fact>
           </dl>
 
-          <StatusTimeline complaint={complaint} />
+          <Progress complaint={complaint} />
 
-          <div className="border border-white/10 bg-ink-980/50 p-3 text-[11px] leading-relaxed text-slate-400">
-            <span className="font-semibold text-slate-300">Submission channel:</span>{' '}
-            {complaint.submission_channel}. This is not a filing into BBMP Sahaaya, Swachhata or any other
-            government portal, and no portal has acknowledged it.
-          </div>
-        </div>
+          {complaint.latitude != null && complaint.longitude != null && (
+            <MapView
+              complaints={[complaint]}
+              focus={{ latitude: complaint.latitude, longitude: complaint.longitude }}
+              focusRadius={radius}
+              height="260px"
+            />
+          )}
+        </>
       )}
 
       {response.duplicates.length > 0 && (
-        <div className="border-t border-white/10 bg-rain-500/5 p-4">
-          <p className="text-xs font-semibold text-rain-400">
-            {response.duplicates.length} earlier report{response.duplicates.length === 1 ? '' : 's'} within 30 m
+        <div className="rule pt-5">
+          <p className="label">
+            {response.duplicates.length} earlier report{response.duplicates.length === 1 ? '' : 's'} within{' '}
+            {radius} m
           </p>
-          <p className="mt-1 text-[11px] text-slate-400">
-            Your report is recorded separately and grouped with these, so the department sees one job rather
-            than many. An administrator confirms the merge.
+          <p className="mt-2 max-w-lg text-sm leading-relaxed text-ink-muted">
+            Yours is recorded separately and grouped with these, so the department sees one job rather than
+            many. A person confirms the merge.
           </p>
-          <ul className="mt-2 space-y-1.5">
+          <ul className="mt-4">
             {response.duplicates.map((duplicate) => (
-              <li key={duplicate.complaint_id} className="flex items-center justify-between gap-2 text-[11px]">
-                <span className="font-mono text-slate-300">{duplicate.ticket_id}</span>
-                <span className="text-slate-400">{STATUS_LABEL[duplicate.status]}</span>
-                <span className="text-rain-400">{duplicate.distance_meters} m away</span>
+              <li
+                key={duplicate.complaint_id}
+                className="rule flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-2 text-sm"
+              >
+                <span className="font-mono text-ink-muted">{duplicate.ticket_id}</span>
+                <span className="text-ink-faint">{STATUS_LABEL[duplicate.status]}</span>
+                <span className="text-leaf-200">{duplicate.distance_meters} m</span>
               </li>
             ))}
           </ul>
         </div>
       )}
+
+      {response.thinking.length > 0 && <Thinking steps={response.thinking} model={response.agent_model} />}
+    </section>
+  )
+}
+
+function Fact({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="rule row">
+      <dt className="label pt-1">{label}</dt>
+      <dd className="max-w-lg flex-1 text-right text-sm leading-relaxed text-ink">{children}</dd>
     </div>
   )
 }
 
-function StatusTimeline({ complaint }: { complaint: Complaint }) {
+function Progress({ complaint }: { complaint: Complaint }) {
   const reached = new Set(complaint.status_history.map((event) => event.status))
   return (
     <div>
-      <p className="label">Progress</p>
-      <ol className="mt-2 space-y-2">
+      <p className="label">progress</p>
+      <ol className="mt-3">
         {STATUS_ORDER.map((status) => {
           const event = [...complaint.status_history].reverse().find((item) => item.status === status)
-          const isCurrent = complaint.status === status
-          const isDone = reached.has(status)
+          const current = complaint.status === status
+          const done = reached.has(status)
           return (
-            <li key={status} className="flex items-start gap-2.5 text-xs">
-              <span
-                className={`mt-0.5 h-2.5 w-2.5 shrink-0 rounded-full ${
-                  isCurrent ? 'bg-saffron-400 ring-2 ring-saffron-500/30' : isDone ? 'bg-metro-500' : 'bg-white/15'
-                }`}
-              />
-              <div className="flex-1">
-                <span className={isCurrent ? 'font-semibold text-saffron-400' : isDone ? 'text-slate-200' : 'text-slate-500'}>
-                  {STATUS_LABEL[status]}
-                </span>
-                {event && (
-                  <span className="ml-2 text-slate-500">
-                    {new Date(event.at).toLocaleString()} · {event.actor}
-                  </span>
-                )}
-                {event?.note && <p className="mt-0.5 text-[11px] text-slate-500">{event.note}</p>}
-              </div>
+            <li key={status} className="rule flex items-baseline justify-between gap-6 py-2 text-sm">
+              <span className={current ? 'text-leaf-200' : done ? 'text-ink' : 'text-ink-faint'}>
+                {current ? '→ ' : done ? '· ' : '  '}
+                {STATUS_LABEL[status]}
+              </span>
+              <span className="font-mono text-xs text-ink-faint">
+                {event ? new Date(event.at).toLocaleString() : '—'}
+              </span>
             </li>
           )
         })}
@@ -754,48 +623,28 @@ function StatusTimeline({ complaint }: { complaint: Complaint }) {
   )
 }
 
-const KIND_STYLE: Record<ThinkingStep['kind'], string> = {
-  reasoning: 'border-rain-500/30 bg-rain-500/10 text-rain-400',
-  tool_call: 'border-saffron-500/30 bg-saffron-500/10 text-saffron-400',
-  tool_result: 'border-metro-500/30 bg-metro-500/10 text-metro-400',
-  answer: 'border-white/15 bg-white/5 text-slate-300',
-  error: 'border-brick-500/40 bg-brick-500/10 text-brick-300',
-}
-
-function ThinkingTrace({ steps, model }: { steps: ThinkingStep[]; model: string | null }) {
+function Thinking({ steps, model }: { steps: ThinkingStep[]; model: string | null }) {
   const [open, setOpen] = useState(false)
   return (
-    <div className="card animate-risein overflow-hidden">
-      <button
-        type="button"
-        onClick={() => setOpen((value) => !value)}
-        className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left"
-      >
-        <span className="font-mono text-xs uppercase tracking-[0.18em] text-slate-300">
-          ── ai thinking
-          <span className="ml-2 normal-case tracking-normal text-slate-600">
-            {model ? `${model} · thinking on` : 'deterministic keyword classifier'} · {steps.length} steps
-          </span>
-        </span>
-        <span className="font-mono text-slate-500">{open ? '[-]' : '[+]'}</span>
+    <div className="rule pt-5">
+      <button type="button" onClick={() => setOpen((value) => !value)} className="link-strong">
+        {open ? 'hide' : 'show'} how this was decided ({steps.length} steps)
       </button>
+      <p className="mt-1 text-xs text-ink-faint">
+        {model ? `${model}, thinking enabled` : 'deterministic keyword classifier'}
+      </p>
       {open && (
-        <ol className="space-y-2 border-t border-white/10 bg-ink-980/60 p-4">
+        <ol className="mt-5 space-y-4">
           {steps.map((step) => (
-            <li key={`${step.step}-${step.kind}`} className="flex gap-3">
-              <span className={`chip h-fit shrink-0 uppercase ${KIND_STYLE[step.kind]}`}>
-                {step.kind.replace('_', ' ')}
-              </span>
-              <div className="min-w-0">
-                <p className="font-mono text-xs font-semibold text-slate-200">
-                  <span className="text-saffron-400/70">$</span> {step.label}
+            <li key={`${step.step}-${step.kind}`}>
+              <p className="text-sm text-ink">
+                <span className="text-ink-faint">{step.kind.replace('_', ' ')}</span> {step.label}
+              </p>
+              {step.detail && (
+                <p className="mt-1 break-words font-mono text-xs leading-relaxed text-ink-muted">
+                  {step.detail}
                 </p>
-                {step.detail && (
-                  <p className="mt-0.5 break-words font-mono text-[11px] leading-relaxed text-slate-500">
-                    {step.detail}
-                  </p>
-                )}
-              </div>
+              )}
             </li>
           ))}
         </ol>
@@ -804,12 +653,12 @@ function ThinkingTrace({ steps, model }: { steps: ThinkingStep[]; model: string 
   )
 }
 
-function VoiceTracker({
+function Tracker({
   onSpeak,
-  ttsEnabled,
+  canSpeak,
 }: {
   onSpeak: (text: string, language: Language) => Promise<void>
-  ttsEnabled: boolean
+  canSpeak: boolean
 }) {
   const [ticketId, setTicketId] = useState('')
   const [complaint, setComplaint] = useState<Complaint | null>(null)
@@ -828,7 +677,7 @@ function VoiceTracker({
       setComplaint(null)
       setError(
         lookupError instanceof ApiError && lookupError.status === 404
-          ? `No ticket with id ${id}. Check the number you were given.`
+          ? `No ticket ${id}.`
           : lookupError instanceof ApiError
             ? lookupError.message
             : 'Lookup failed.',
@@ -839,12 +688,9 @@ function VoiceTracker({
   }
 
   return (
-    <div className="card p-4">
-      <h3 className="font-mono text-sm font-bold uppercase tracking-[0.18em] text-slate-100">voice tracker</h3>
-      <p className="mt-0.5 text-xs text-slate-400">
-        Enter the ticket number you were given to hear where it stands.
-      </p>
-      <form className="mt-3 flex gap-2" onSubmit={lookup}>
+    <section className="rule pt-8">
+      <p className="label">already have a ticket number</p>
+      <form className="mt-4 flex items-end gap-4" onSubmit={lookup}>
         <input
           className="field font-mono"
           value={ticketId}
@@ -852,34 +698,28 @@ function VoiceTracker({
           placeholder="NV-20261128-0001"
           aria-label="Ticket number"
         />
-        <button type="submit" className="btn-primary" disabled={busy || !ticketId.trim()}>
-          {busy ? '...' : 'Track'}
+        <button type="submit" className="link-strong shrink-0 pb-2" disabled={busy || !ticketId.trim()}>
+          {busy ? '…' : 'track'}
         </button>
       </form>
 
-      {error && <p className="mt-3 text-xs text-brick-300">{error}</p>}
+      {error && <p className="mt-3 text-sm text-clay">{error}</p>}
 
       {complaint && (
-        <div className="mt-4 space-y-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="chip border-white/10 bg-white/5 text-slate-300">
-              {CATEGORY_ICON[complaint.category]} {CATEGORY_LABEL[complaint.category]}
-            </span>
-            <span className="chip border-rain-500/30 bg-rain-500/10 text-rain-400">
-              {STATUS_LABEL[complaint.status]}
-            </span>
-            {complaint.is_duplicate_of && (
-              <span className="chip border-saffron-500/40 bg-amber-500/10 text-saffron-300">
-                merged into an earlier ticket
-              </span>
-            )}
+        <div className="mt-8 space-y-6">
+          <div>
+            <p className="font-mono text-lg text-leaf-200">{complaint.ticket_id}</p>
+            <p className="mt-1 text-sm text-ink-muted">
+              {CATEGORY_LABEL[complaint.category]} · {STATUS_LABEL[complaint.status]}
+              {complaint.is_duplicate_of ? ' · merged into an earlier ticket' : ''}
+            </p>
           </div>
-          <p className="text-xs text-slate-300">{complaint.summary_en}</p>
-          <StatusTimeline complaint={complaint} />
-          {ttsEnabled && (
+          <p className="text-sm leading-relaxed text-ink">{complaint.summary_en}</p>
+          <Progress complaint={complaint} />
+          {canSpeak && (
             <button
               type="button"
-              className="btn-ghost w-full"
+              className="link-strong"
               onClick={() =>
                 void onSpeak(
                   `Ticket ${complaint.ticket_id}: ${STATUS_LABEL[complaint.status]}. ${complaint.summary_en}`,
@@ -887,12 +727,11 @@ function VoiceTracker({
                 )
               }
             >
-              🔊 Hear the status
+              hear the status
             </button>
           )}
-          <p className="text-[11px] text-slate-500">Channel: {complaint.submission_channel}</p>
         </div>
       )}
-    </div>
+    </section>
   )
 }

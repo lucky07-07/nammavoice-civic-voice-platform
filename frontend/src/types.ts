@@ -153,12 +153,6 @@ export const CATEGORY_LABEL: Record<Category, string> = {
   streetlight_failure: 'Streetlight failure',
 }
 
-export const CATEGORY_ICON: Record<Category, string> = {
-  pothole_road_damage: '🕳️',
-  garbage_overflow: '🗑️',
-  streetlight_failure: '💡',
-}
-
 export const DEPARTMENT_LABEL: Record<Department, string> = {
   road_infrastructure: 'Road infrastructure',
   sanitation: 'Sanitation',
@@ -189,7 +183,7 @@ export const LANGUAGE_LABEL: Record<Language, string> = {
 }
 
 export const CATEGORY_COLOR: Record<Category, string> = {
-  pothole_road_damage: '#f59f1a',
-  garbage_overflow: '#22c55e',
-  streetlight_failure: '#60a5fa',
+  pothole_road_damage: '#b2543a', // gulmohar clay
+  garbage_overflow: '#44683d', // leaf
+  streetlight_failure: '#7d6aa8', // jacaranda
 }
