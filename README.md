@@ -15,8 +15,11 @@ reported the same problem within 30 metres, and reads the status back out loud.
 ![Citizen voice app](docs/screenshot-citizen.jpg)
 
 > Theme: public infrastructure and civic services. The interface is a terminal-style
-> civic console: a Bengaluru skyline drawn in ASCII, a live ASCII waveform while you
-> speak, and the agent reasoning shown as a trace rather than hidden.
+> civic console. The backdrop is Vidhana Soudha at night, floodlit along its colonnade
+> and reflected in the wet plaza, rendered as an ASCII luminance field: the scene is
+> generated from a lighting function rather than traced from a photograph, so no stock
+> imagery ships in this repository. A live ASCII waveform moves while you speak, and the
+> agent reasoning is shown as a trace rather than hidden.
 
 ---
 
