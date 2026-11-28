@@ -71,7 +71,7 @@ class Settings(BaseSettings):
     # --- OpenRouter reasoning agent ---
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
     openrouter_api_key: str = ""
-    openrouter_model: str = "google/gemma-4-27b-it"
+    openrouter_model: str = "google/gemma-4-31b-it"
     openrouter_thinking: bool = True
 
     # --- Storage ---
