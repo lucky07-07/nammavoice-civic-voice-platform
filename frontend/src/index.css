@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 html,
@@ -14,116 +14,98 @@ body,
 
 body {
   margin: 0;
-  background: #060a14;
-  color: #e6ecf7;
+  background: #f6f2e7;
+  color: #23281f;
+  font-feature-settings: 'ss01', 'cv01';
   -webkit-font-smoothing: antialiased;
 }
 
 @layer components {
-  /* A card is a terminal panel: square corners, a hairline rule, and ASCII
-     corner marks drawn in the corners rather than rounded edges. */
-  .card {
-    @apply relative border border-white/10 bg-ink-900/75 backdrop-blur-sm;
-  }
-  .card::before,
-  .card::after {
-    @apply pointer-events-none absolute font-mono text-[11px] leading-none text-saffron-400/45;
-    content: '+';
-  }
-  .card::before {
-    top: -1px;
-    left: 1px;
-  }
-  .card::after {
-    bottom: -1px;
-    right: 2px;
+  /* There are no boxes in this interface. Sections are separated by a single
+     hairline and by space, which is what keeps a long page calm. */
+  .rule {
+    @apply border-t border-ink/[0.12];
   }
 
-  .chip {
-    @apply inline-flex items-center gap-1.5 border px-2 py-0.5 font-mono text-[11px] font-medium;
+  /* Used once or twice per screen, never on every field. */
+  .label {
+    @apply font-mono text-[10px] uppercase tracking-[0.22em] text-ink-faint;
   }
 
-  .btn {
-    @apply inline-flex items-center justify-center gap-2 border px-3.5 py-2 font-mono text-xs font-semibold
-      uppercase tracking-wider transition disabled:cursor-not-allowed disabled:opacity-40;
+  /* A row of fact and value, the way a record reads. */
+  .row {
+    @apply flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-2.5;
   }
-  .btn-primary {
-    @apply btn border-saffron-400 bg-saffron-400 text-ink-980 hover:bg-saffron-300 hover:border-saffron-300;
+
+  /* Most actions are text. Only the single primary action is filled. */
+  .link {
+    @apply text-sm text-ink-muted underline-offset-[5px] transition hover:text-leaf-200 hover:underline
+      disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:no-underline;
   }
-  .btn-ghost {
-    @apply btn border-white/20 text-slate-200 hover:border-saffron-400/60 hover:text-saffron-300;
+  .link-strong {
+    @apply link text-ink hover:text-leaf-200;
+  }
+  .btn-solid {
+    @apply bg-leaf-200 px-4 py-2 text-sm font-medium text-canvas transition hover:bg-leaf-100
+      disabled:cursor-not-allowed disabled:bg-leaf-700 disabled:text-canvas-tint;
   }
 
   .field {
-    @apply w-full border border-white/15 bg-ink-980/70 px-3 py-2 font-mono text-sm text-slate-100
-      placeholder:text-slate-600 focus:border-saffron-400/70 focus:outline-none;
+    @apply w-full border-0 border-b border-ink/20 bg-transparent px-0 py-2 text-[15px] text-ink
+      placeholder:text-ink-faint focus:border-leaf-300 focus:outline-none;
   }
 
-  /* Section labels read like terminal field names: "▌ LOCATION". */
-  .label {
-    @apply flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400;
-  }
-  .label::before {
-    content: '▌';
-    @apply text-saffron-400/70;
-  }
-
-  /* A flexible ASCII-looking rule that stretches to fill its row. */
-  .ascii-rule {
-    @apply h-px flex-1 bg-[repeating-linear-gradient(90deg,rgba(255,255,255,0.22)_0_6px,transparent_6px_10px)];
-  }
-
-  .cursor-blink::after {
-    content: '▊';
-    @apply ml-0.5 inline-block animate-blink text-saffron-400;
+  .display {
+    @apply font-sans font-light tracking-[-0.01em] text-ink;
   }
 }
 
-/* Leaflet sits inside the console, so the tiles are cooled and squared off. */
+/* The map is the one dense element: kept pale, like a printed plan. */
 .leaflet-container {
-  background: #080d1a;
+  background: #efe9da;
   font-family: inherit;
 }
 .leaflet-tile-pane {
-  filter: brightness(0.62) saturate(0.7) contrast(1.1) hue-rotate(-8deg);
+  filter: grayscale(0.55) saturate(0.7) brightness(1.06) contrast(0.92) sepia(0.12);
 }
 .leaflet-popup-content-wrapper,
 .leaflet-popup-tip {
-  background: #0d1424;
-  color: #e6ecf7;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #f6f2e7;
+  color: #23281f;
+  border: 1px solid rgba(35, 40, 31, 0.16);
   border-radius: 0;
+  box-shadow: none;
 }
 .leaflet-popup-content {
   margin: 10px 12px;
   font-size: 12px;
-  line-height: 1.5;
-  font-family: 'JetBrains Mono', Consolas, monospace;
+  line-height: 1.55;
 }
 .leaflet-bar a,
 .leaflet-control-attribution {
-  background: #0d1424 !important;
-  color: #cbd5e1 !important;
+  background: #f6f2e7 !important;
+  color: #5f6355 !important;
   border-radius: 0 !important;
+  border-color: rgba(35, 40, 31, 0.16) !important;
 }
 .leaflet-control-attribution a {
-  color: #93c5fd !important;
+  color: #44683d !important;
 }
 
 ::-webkit-scrollbar {
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.03);
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 176, 32, 0.28);
+  background: rgba(35, 40, 31, 0.18);
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 176, 32, 0.45);
+  background: rgba(68, 104, 61, 0.45);
 }
 
 ::selection {
-  background: rgba(255, 176, 32, 0.3);
+  background: rgba(92, 133, 82, 0.22);
 }

@@ -4,14 +4,20 @@ export default {
   theme: {
     extend: {
       colors: {
-        // A Bengaluru palette: monsoon-night ink, gulmohar saffron, jacaranda
-        // violet, Namma Metro green, and the blue of a pre-rain sky.
-        ink: { 980: '#060a14', 950: '#080d1a', 900: '#0d1424', 800: '#141d33', 700: '#1d2845' },
-        saffron: { 300: '#ffd48a', 400: '#ffb020', 500: '#f59a0b', 600: '#d07c06' },
-        jacaranda: { 300: '#c4b5fd', 400: '#a78bfa', 500: '#8b5cf6', 600: '#7c3aed' },
-        metro: { 300: '#6ee7b7', 400: '#34d399', 500: '#10b981', 600: '#059669' },
-        rain: { 300: '#93c5fd', 400: '#60a5fa', 500: '#3b82f6', 600: '#2563eb' },
-        brick: { 300: '#fda4a4', 400: '#f87171', 500: '#ef4444' },
+        // Lalbagh in the morning: lime-washed paper, glasshouse iron, leaf and
+        // lawn, gulmohar clay, jacaranda. Light, warm, and quiet enough that
+        // the ASCII drawing behind the page can be read as a drawing.
+        canvas: {
+          DEFAULT: '#f6f2e7',
+          tint: '#efe9da',
+          sink: '#e7e0cd',
+          edge: '#d9d1ba',
+          line: '#c6bda3',
+        },
+        ink: { DEFAULT: '#23281f', muted: '#5f6355', faint: '#8d8c7c' },
+        leaf: { 100: '#86a877', 200: '#5c8552', 300: '#44683d', 400: '#31512d', 700: '#b9cbaa' },
+        clay: { DEFAULT: '#b2543a', dim: '#d99a84' },
+        jacaranda: { DEFAULT: '#7d6aa8', dim: '#b9aed2' },
       },
       fontFamily: {
         sans: [
