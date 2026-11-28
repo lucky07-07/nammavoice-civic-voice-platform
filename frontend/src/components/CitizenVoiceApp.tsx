@@ -266,7 +266,7 @@ export default function CitizenVoiceApp({ capabilities }: Props) {
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
+    <div className="space-y-5">
       <section className="space-y-4">
         <FlowStrip flow={flow} />
 
@@ -332,9 +332,9 @@ export default function CitizenVoiceApp({ capabilities }: Props) {
             onSubmit={(text) => void sendTranscript(text, null)}
           />
 
-          <div className="mt-4 border-t border-white/10 pt-3">
-            <p className="label">Try a real utterance</p>
-            <div className="mt-2 flex flex-wrap gap-2">
+          <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-white/10 pt-3">
+            <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-slate-600">try</span>
+            <div className="flex flex-wrap gap-x-3 gap-y-1">
               {SAMPLES.map((sample) => (
                 <button
                   key={sample.language}
@@ -344,10 +344,10 @@ export default function CitizenVoiceApp({ capabilities }: Props) {
                     setLanguage(sample.language)
                     void sendTranscript(sample.text, null, sample.language)
                   }}
-                  className="chip border-white/10 bg-white/5 text-slate-300 hover:border-saffron-500/40 hover:text-saffron-400 disabled:opacity-40"
+                  className="font-mono text-[11px] text-slate-500 underline-offset-4 transition hover:text-saffron-400 hover:underline disabled:opacity-40"
                   title={sample.text}
                 >
-                  {LANGUAGE_LABEL[sample.language]} sample
+                  {LANGUAGE_LABEL[sample.language]}
                 </button>
               ))}
             </div>
@@ -437,25 +437,25 @@ function FlowStrip({ flow }: { flow: FlowState }) {
   const states: FlowState[] = ['idle', 'listening', 'transcribing', 'thinking', 'result']
   const activeIndex = states.indexOf(flow)
   return (
-    <ol className="flex flex-wrap items-center gap-x-1 gap-y-2 font-mono text-[11px]">
+    <ol className="flex flex-wrap items-center gap-2 font-mono text-[11px] tracking-wider">
       {states.map((state, index) => {
         const done = index < activeIndex
         const active = index === activeIndex
         return (
-          <li key={state} className="flex flex-1 items-center gap-1">
+          <li key={state} className="flex items-center gap-2">
             <span
-              className={`whitespace-nowrap border px-2 py-1 tracking-wider transition ${
+              className={
                 active
-                  ? 'border-saffron-400 bg-saffron-400 font-bold text-ink-980'
+                  ? 'text-saffron-400'
                   : done
-                    ? 'border-metro-500/40 bg-metro-500/10 text-metro-300'
-                    : 'border-white/10 text-slate-600'
-              }`}
+                    ? 'text-metro-400/70'
+                    : 'text-slate-600'
+              }
             >
-              {done ? '[x]' : active ? '[>]' : '[ ]'} {String(index + 1).padStart(2, '0')}{' '}
+              {active ? '> ' : done ? '· ' : '  '}
               {FLOW_LABEL[state].toLowerCase()}
             </span>
-            {index < states.length - 1 && <span className="ascii-rule" />}
+            {index < states.length - 1 && <span className="text-slate-700">/</span>}
           </li>
         )
       })}
@@ -541,7 +541,7 @@ function LocationRow({
   onClear: () => void
 }) {
   return (
-    <div className="mt-5 border border-white/10 bg-ink-980/50 p-3">
+    <div className="mt-5 border-t border-white/10 pt-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="label">Location</p>
@@ -763,7 +763,7 @@ const KIND_STYLE: Record<ThinkingStep['kind'], string> = {
 }
 
 function ThinkingTrace({ steps, model }: { steps: ThinkingStep[]; model: string | null }) {
-  const [open, setOpen] = useState(true)
+  const [open, setOpen] = useState(false)
   return (
     <div className="card animate-risein overflow-hidden">
       <button

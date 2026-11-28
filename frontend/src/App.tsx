@@ -29,7 +29,7 @@ export default function App() {
       <AsciiBackdrop />
 
       <header className="sticky top-0 z-30 border-b border-white/10 bg-ink-980/85 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-3">
             <div className="grid h-11 w-11 place-items-center border border-saffron-400/60 bg-saffron-400/10 text-xl font-black text-saffron-400">
               ನ
@@ -73,7 +73,9 @@ export default function App() {
         </div>
       )}
 
-      <main className="mx-auto max-w-7xl px-4 py-6">
+      {/* The backdrop occupies the lower left, so the interface is a single
+          narrow column pushed to the right of it on wide screens. */}
+      <main className="mx-auto w-full max-w-3xl px-4 py-6 xl:mr-[7vw] xl:ml-auto 2xl:max-w-4xl">
         {mode === 'citizen' ? (
           <CitizenVoiceApp capabilities={capabilities} />
         ) : (
@@ -81,28 +83,15 @@ export default function App() {
         )}
       </main>
 
-      <footer className="relative mx-auto max-w-7xl px-4 pb-10 pt-2">
-        <div className="flex items-center gap-2">
-          <span className="ascii-rule" />
-          <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-600">transparency</span>
-          <span className="ascii-rule" />
-        </div>
-        {/* The skyline art runs behind this block, so the text gets its own
-            backing rather than relying on the art staying faint. */}
-        <div className="mx-auto mt-3 max-w-3xl bg-ink-980/80 px-4 py-3 backdrop-blur-[2px]">
-          <p className="text-center font-mono text-[11px] leading-relaxed text-slate-400">
-            Every ticket is routed through{' '}
-            <span className="text-saffron-400">
-              {capabilities?.submission_channel ??
-                'NammaVoice Verified Demo Bridge (Simulated Administrative Updates)'}
-            </span>
-            .
-          </p>
-          <p className="mt-1 text-center font-mono text-[11px] leading-relaxed text-slate-500">
-            No authorised government portal API. Status changes are simulated administrative updates, not
-            acknowledgements from BBMP Sahaaya, Swachhata or any other portal.
-          </p>
-        </div>
+      <footer className="relative mx-auto w-full max-w-3xl px-4 pb-10 pt-4 xl:mr-[7vw] xl:ml-auto 2xl:max-w-4xl">
+        <p className="border-t border-white/10 pt-3 font-mono text-[10px] leading-relaxed text-slate-600">
+          Routed through{' '}
+          <span className="text-saffron-400/80">
+            {capabilities?.submission_channel ?? 'NammaVoice Verified Demo Bridge (Simulated Administrative Updates)'}
+          </span>
+          . No authorised government portal API: status changes are simulated, not acknowledgements from BBMP
+          Sahaaya, Swachhata or any other portal.
+        </p>
       </footer>
     </div>
   )
