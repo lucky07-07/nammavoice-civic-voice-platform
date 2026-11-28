@@ -1,0 +1,13 @@
+fastapi==0.120.4
+uvicorn[standard]==0.38.0
+scalar-fastapi==1.12.0
+pydantic==2.12.4
+pydantic-settings==2.12.0
+sqlalchemy==2.0.46
+httpx==0.28.1
+python-multipart==0.0.20
+mcp==1.22.0
+
+# PostgreSQL + PostGIS driver. Not needed for the SQLite fallback; install it
+# when DATABASE_URL points at PostgreSQL.
+# psycopg[binary]==3.2.12
