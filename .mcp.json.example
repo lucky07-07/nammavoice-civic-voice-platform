@@ -1,0 +1,38 @@
+{
+  "//": [
+    "Copy to .mcp.json (git-ignored) to use these MCP servers from an MCP client",
+    "such as Claude Desktop or Claude Code.",
+    "",
+    "TWO SERVERS, TWO AUDIENCES, NEVER CONNECTED TO EACH OTHER:",
+    "",
+    "1. nammavoice  - the civic ticket server in backend/app/mcp_server.py.",
+    "   This is the only MCP server the citizen-facing agent talks to, and it",
+    "   runs in process inside the API. Running it over stdio as below is for",
+    "   operators and developers who want to query ticket state from their own",
+    "   MCP client.",
+    "",
+    "2. wispr-flow  - an internal developer and team tool (meeting notes,",
+    "   calendar queries, dictation history) at https://api.wisprflow.ai/connect/mcp",
+    "   over read-only OAuth. It is NEVER wired into a citizen conversation:",
+    "   app/agent.py builds its tool list from AGENT_TOOL_NAMES in",
+    "   app/mcp_server.py and nothing else, so a citizen utterance can never",
+    "   reach a developer calendar, and team data can never leak into a civic",
+    "   ticket. Use it from your own editor or desktop client, not from the API."
+  ],
+  "mcpServers": {
+    "nammavoice": {
+      "command": "python",
+      "args": ["-m", "app.mcp_server"],
+      "cwd": "./backend",
+      "env": {
+        "DATABASE_URL": "",
+        "APP_ENV": "development"
+      }
+    },
+    "wispr-flow": {
+      "type": "http",
+      "url": "https://api.wisprflow.ai/connect/mcp",
+      "//": "Read-only OAuth. Internal developer and team notes only. Do not add this server to any citizen-facing runtime."
+    }
+  }
+}
