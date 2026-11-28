@@ -1,0 +1,129 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: #060a14;
+  color: #e6ecf7;
+  -webkit-font-smoothing: antialiased;
+}
+
+@layer components {
+  /* A card is a terminal panel: square corners, a hairline rule, and ASCII
+     corner marks drawn in the corners rather than rounded edges. */
+  .card {
+    @apply relative border border-white/10 bg-ink-900/75 backdrop-blur-sm;
+  }
+  .card::before,
+  .card::after {
+    @apply pointer-events-none absolute font-mono text-[11px] leading-none text-saffron-400/45;
+    content: '+';
+  }
+  .card::before {
+    top: -1px;
+    left: 1px;
+  }
+  .card::after {
+    bottom: -1px;
+    right: 2px;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 border px-2 py-0.5 font-mono text-[11px] font-medium;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 border px-3.5 py-2 font-mono text-xs font-semibold
+      uppercase tracking-wider transition disabled:cursor-not-allowed disabled:opacity-40;
+  }
+  .btn-primary {
+    @apply btn border-saffron-400 bg-saffron-400 text-ink-980 hover:bg-saffron-300 hover:border-saffron-300;
+  }
+  .btn-ghost {
+    @apply btn border-white/20 text-slate-200 hover:border-saffron-400/60 hover:text-saffron-300;
+  }
+
+  .field {
+    @apply w-full border border-white/15 bg-ink-980/70 px-3 py-2 font-mono text-sm text-slate-100
+      placeholder:text-slate-600 focus:border-saffron-400/70 focus:outline-none;
+  }
+
+  /* Section labels read like terminal field names: "▌ LOCATION". */
+  .label {
+    @apply flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400;
+  }
+  .label::before {
+    content: '▌';
+    @apply text-saffron-400/70;
+  }
+
+  /* A flexible ASCII-looking rule that stretches to fill its row. */
+  .ascii-rule {
+    @apply h-px flex-1 bg-[repeating-linear-gradient(90deg,rgba(255,255,255,0.22)_0_6px,transparent_6px_10px)];
+  }
+
+  .cursor-blink::after {
+    content: '▊';
+    @apply ml-0.5 inline-block animate-blink text-saffron-400;
+  }
+}
+
+/* Leaflet sits inside the console, so the tiles are cooled and squared off. */
+.leaflet-container {
+  background: #080d1a;
+  font-family: inherit;
+}
+.leaflet-tile-pane {
+  filter: brightness(0.62) saturate(0.7) contrast(1.1) hue-rotate(-8deg);
+}
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: #0d1424;
+  color: #e6ecf7;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 0;
+}
+.leaflet-popup-content {
+  margin: 10px 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  font-family: 'JetBrains Mono', Consolas, monospace;
+}
+.leaflet-bar a,
+.leaflet-control-attribution {
+  background: #0d1424 !important;
+  color: #cbd5e1 !important;
+  border-radius: 0 !important;
+}
+.leaflet-control-attribution a {
+  color: #93c5fd !important;
+}
+
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.03);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 176, 32, 0.28);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 176, 32, 0.45);
+}
+
+::selection {
+  background: rgba(255, 176, 32, 0.3);
+}
