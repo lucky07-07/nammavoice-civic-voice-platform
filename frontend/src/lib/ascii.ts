@@ -1,56 +1,6 @@
-// ASCII art and text-grid helpers.
-//
-// NammaVoice is a terminal-flavoured civic console: the chrome is drawn with
-// box-drawing characters and the page sits on a Bengaluru skyline rendered in
-// ASCII. The art is decorative only, so every component that uses it hides it
-// from assistive technology.
-
-/**
- * Bengaluru skyline, left to right: a gulmohar tree, the Kempegowda tower,
- * Vidhana Soudha with its dome at the centre, the UB City tower, and the
- * Namma Metro viaduct carrying a train across the foreground.
- */
-export const BENGALURU_SKYLINE = String.raw`
-                                                           .-"""-.
-                                                          /       \
-                                              .           | .---. |           .
-          _                                  ( )          |/     \|          ( )
-        _(_)_                                 Y          _|  (*)  |_          Y
-      _(_)@(_)_          .---.                |         / |       | \         |
-     (_)@(_)@(_)        /|   |\              _|_       /  '._____.'  \       _|_
-       (_)@(_)         / |   | \            |###|     /_______________\     |###|
-         |||          /__|___|__\       ____|###|____ |  _  _  _  _  | ____|###|____
-         |||          |##|###|##|      |####|###|####|| |_||_||_||_| ||####|###|####|
-    _____|||_____     |##|###|##|      |####|###|####|'---------------'|####|###|####|
-   |#############|    |##|###|##|   ___|####|###|####|_______________|####|###|####|___
-   |##|#####|####|    |##|###|##|  |###|####|###|####|##|VIDHANA SOUDHA|##|####|###|####|
-   |##|#####|####|    |##|###|##|  |###|####|###|####|##|##|#####|##|##|##|####|###|####|
-===========================================================================================
-  ___     _______________________________________________________________________     ___
- /   |   |  ___   ___   ___   ___  |  ___   ___   ___   ___  |  ___   ___   ___  |   |   \
-|  o |===| |   | |   | |   | |   | | |   | |   | |   | |   | | |   | |   | |   | |===| o  |
- \___|   |_|___|_|___|_|___|_|___|_|_|___|_|___|_|___|_|___|_|_|___|_|___|_|___|_|   |___/
-   O O    //                     NAMMA  METRO                               \\       O O
-==========||===============================================================||==============
-          ||                                                               ||
-`
-
-/** A compact auto-rickshaw, used as a small flourish in empty states. */
-export const AUTO_RICKSHAW = String.raw`
-       _______
-     /|  ___  |\
-    | | |   | | |
-    |_|_|___|_|_|
-      (o)   (o)
-`
-
-/** Block letters for the wordmark in the header. */
-export const WORDMARK = String.raw`
- _  _   _   __  __ __  __   _
-| \| | /_\ |  \/  |  \/  | /_\
-| .  |/ _ \| |\/| | |\/| |/ _ \
-|_|\_/_/ \_\_|  |_|_|  |_/_/ \_\
-`
+// ASCII helpers for the live parts of the interface: the waveform that moves
+// while someone is speaking, and the bar meters on the dashboard. The page
+// backdrop is generated separately in components/AsciiBackdrop.tsx.
 
 const BAR_GLYPHS = ['▁', '▂', '▃', '▄', '▅', '▆', '▇', '█']
 
