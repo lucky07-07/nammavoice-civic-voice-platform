@@ -12,14 +12,18 @@ reported the same problem within 30 metres, and reads the status back out loud.
 ![MCP](https://img.shields.io/badge/MCP-server-8b5cf6)
 ![Languages](https://img.shields.io/badge/languages-kn%20%C2%B7%20te%20%C2%B7%20hi%20%C2%B7%20en-ffb020)
 
-![Citizen voice app](docs/screenshot-citizen.jpg)
+![The citizen side](docs/screenshot-citizen.jpg)
 
-> Theme: public infrastructure and civic services. The interface is a terminal-style
-> civic console. The backdrop is Vidhana Soudha at night, floodlit along its colonnade
-> and reflected in the wet plaza, rendered as an ASCII luminance field: the scene is
-> generated from a lighting function rather than traced from a photograph, so no stock
-> imagery ships in this repository. A live ASCII waveform moves while you speak, and the
-> agent reasoning is shown as a trace rather than hidden.
+> Theme: public infrastructure and civic services.
+>
+> The page is set on paper, in a Lalbagh palette — lime-wash, leaf, gulmohar clay,
+> jacaranda. Behind the text is the **Glass House at Lalbagh**, built as a small
+> three.js scene and rendered entirely through `AsciiEffect`, so every mark in the
+> drawing is a character in a table. It is wireframe on purpose: an ASCII grid can
+> resolve an edge into a line, while a filled surface only ever becomes noise. The
+> scene is modelled, not traced from a photograph, so no stock imagery ships here.
+> three.js loads on its own chunk, after the interface is usable, and the drawing
+> recedes on the department desk where there is data to read.
 
 ---
 
@@ -32,8 +36,9 @@ reported the same problem within 30 metres, and reads the status back out loud.
 | **Nothing invented** | Coordinates, landmarks, ticket ids and portal acknowledgements are all structurally impossible for the model to fabricate — see the table below |
 | **Honest degradation** | When a speech or reasoning provider is down, the app keeps working and says exactly what it fell back to |
 | **One tool layer, two surfaces** | The civic tools are an MCP server over stdio and the agent's in-process toolset |
+| **Drawn, not decorated** | The backdrop is a three.js model of the Lalbagh Glass House rendered as ASCII; the interface itself is hairlines and type, with one accent and no emoji |
 
-![Admin dashboard](docs/screenshot-admin.jpg)
+![The department desk](docs/screenshot-admin.jpg)
 
 ---
 
