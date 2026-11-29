@@ -172,6 +172,7 @@ class MediaRead(Strict):
     content_type: str
     byte_size: int
     original_filename: str | None
+    storage: str
     # Coordinates read out of the file, kept separate from the ticket
     # coordinates: evidence of where the camera was, not a claim about where
     # the problem is.

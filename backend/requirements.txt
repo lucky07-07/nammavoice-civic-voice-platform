@@ -5,6 +5,10 @@ pydantic==2.12.4
 pydantic-settings==2.12.0
 sqlalchemy==2.0.46
 httpx==0.28.1
+
+# Durable attachment storage. Optional: without BLOB_READ_WRITE_TOKEN the app
+# writes attachments to a local directory instead.
+vercel==0.13.3
 python-multipart==0.0.20
 mcp==1.22.0
 

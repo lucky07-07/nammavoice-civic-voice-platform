@@ -157,6 +157,52 @@ ALTER TABLE complaint_clusters
     FOREIGN KEY (primary_complaint_id) REFERENCES complaints(id) ON DELETE SET NULL;
 
 -- ---------------------------------------------------------------------
+-- Attachments: the photo or video a citizen sent with a report.
+-- ---------------------------------------------------------------------
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'media_kind') THEN
+        CREATE TYPE media_kind AS ENUM ('image', 'video');
+    END IF;
+END
+$$;
+
+CREATE TABLE IF NOT EXISTS media_assets (
+    id                UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    complaint_id      UUID NOT NULL REFERENCES complaints(id) ON DELETE CASCADE,
+
+    kind              media_kind   NOT NULL,
+    content_type      VARCHAR(64)  NOT NULL,
+    byte_size         INTEGER      NOT NULL CHECK (byte_size > 0),
+    original_filename VARCHAR(255),
+
+    -- Where the bytes are. "local" is a directory beside the app, "blob" is
+    -- an object store; recorded per file so turning a store on later does not
+    -- invalidate what came before.
+    stored_name       VARCHAR(128) NOT NULL,
+    storage           VARCHAR(8)   NOT NULL DEFAULT 'local',
+    remote_pathname   VARCHAR(255),
+
+    -- Coordinates read out of the file itself. Kept apart from the ticket
+    -- coordinates on purpose: this is where the camera stood, which is not a
+    -- claim about where the problem is.
+    exif_latitude     DOUBLE PRECISION CHECK (exif_latitude BETWEEN -90 AND 90),
+    exif_longitude    DOUBLE PRECISION CHECK (exif_longitude BETWEEN -180 AND 180),
+    captured_at       TIMESTAMPTZ,
+
+    created_at        TIMESTAMPTZ  NOT NULL DEFAULT now(),
+
+    CONSTRAINT media_storage_known CHECK (storage IN ('local', 'blob')),
+    CONSTRAINT remote_needs_pathname CHECK (storage <> 'blob' OR remote_pathname IS NOT NULL),
+    CONSTRAINT exif_coordinates_complete CHECK (
+        (exif_latitude IS NULL AND exif_longitude IS NULL)
+     OR (exif_latitude IS NOT NULL AND exif_longitude IS NOT NULL)
+    )
+);
+
+CREATE INDEX IF NOT EXISTS ix_media_complaint ON media_assets (complaint_id);
+
+-- ---------------------------------------------------------------------
 -- Geography. The generated column keeps geometry and the plain lat/lon
 -- columns in step, so application code can stay ORM-simple while PostGIS
 -- answers the radius query.

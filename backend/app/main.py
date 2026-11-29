@@ -14,6 +14,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 
 from .config import CATEGORY_DEPARTMENT, SUBMISSION_CHANNEL, VERIFIED_STATUSES, settings
 from .database import SessionLocal, init_db, postgis_available
+from .services.media import storage_backend as media_storage_backend
 from .routers import complaints, voice
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
@@ -145,6 +146,7 @@ def health() -> dict[str, object]:
         "status": "ok",
         "app_env": settings.app_env,
         "postgis": postgis_available(),
+        "media_storage": media_storage_backend(),
         **settings.capability_report(),
     }
 

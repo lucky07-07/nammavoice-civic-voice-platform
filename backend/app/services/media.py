@@ -20,6 +20,7 @@ behind their back.
 
 from __future__ import annotations
 
+import logging
 import os
 import struct
 import tempfile
@@ -29,6 +30,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from ..config import BACKEND_DIR, settings
+
+logger = logging.getLogger("nammavoice.media")
 
 # Deliberately narrow: formats a phone camera actually produces, and that a
 # browser can play back without a plugin.
@@ -58,9 +61,29 @@ class StoredMedia:
     kind: str
     content_type: str
     byte_size: int
+    storage: str = "local"
+    remote_pathname: str | None = None
     exif_latitude: float | None = None
     exif_longitude: float | None = None
     captured_at: datetime | None = None
+
+
+# ----------------------------------------------------------------------
+# Where the bytes go
+# ----------------------------------------------------------------------
+# Vercel Blob when a token is configured, a local directory otherwise. The
+# token is the only switch: nothing else in the app knows the difference.
+BLOB_PREFIX = "nammavoice/attachments"
+
+
+def blob_enabled() -> bool:
+    return bool(
+        os.environ.get("BLOB_READ_WRITE_TOKEN") or os.environ.get("VERCEL_BLOB_READ_WRITE_TOKEN")
+    )
+
+
+def storage_backend() -> str:
+    return "blob" if blob_enabled() else "local"
 
 
 def media_root() -> Path:
@@ -108,17 +131,66 @@ def store(data: bytes, *, content_type: str) -> StoredMedia:
         latitude, longitude, captured_at = read_jpeg_exif(data)
 
     stored_name = f"{uuid.uuid4().hex}{extension}"
-    (media_root() / stored_name).write_bytes(data)
+    normalised_type = content_type.split(";")[0].strip().lower()
+    storage = "local"
+    remote_pathname: str | None = None
+
+    if blob_enabled():
+        try:
+            from vercel import blob  # imported lazily: optional dependency
+
+            # Private, not public. These are photographs a citizen took of
+            # their street, so they are read back through this service rather
+            # than left on a URL anyone who guesses it can fetch.
+            result = blob.put_blob(
+                f"{BLOB_PREFIX}/{stored_name}",
+                data,
+                access="private",
+                content_type=normalised_type,
+            )
+            remote_pathname = getattr(result, "pathname", f"{BLOB_PREFIX}/{stored_name}")
+            storage = "blob"
+        except Exception as exc:
+            # A storage outage must not lose the citizen their photograph, so
+            # fall back to the local directory and record where it went.
+            logger.warning("Blob upload failed, storing locally instead: %s", type(exc).__name__)
+
+    if storage == "local":
+        (media_root() / stored_name).write_bytes(data)
 
     return StoredMedia(
         stored_name=stored_name,
         kind=kind,
-        content_type=content_type.split(";")[0].strip().lower(),
+        content_type=normalised_type,
         byte_size=len(data),
+        storage=storage,
+        remote_pathname=remote_pathname,
         exif_latitude=latitude,
         exif_longitude=longitude,
         captured_at=captured_at,
     )
+
+
+def read(*, storage: str, stored_name: str, remote_pathname: str | None) -> bytes | None:
+    """Fetch the bytes back, from wherever they were put.
+
+    Returns None when the file is simply not there any more, which is the
+    normal case for local storage on a serverless instance that has recycled.
+    """
+    if storage == "blob" and remote_pathname:
+        from vercel import blob
+
+        result = blob.get_blob(remote_pathname, access="private")
+        for attribute in ("body", "data", "content", "bytes"):
+            payload = getattr(result, attribute, None)
+            if isinstance(payload, (bytes, bytearray)):
+                return bytes(payload)
+        if hasattr(result, "read"):
+            return bytes(result.read())
+        raise MediaRejected("The storage service returned an unreadable response.")
+
+    path = path_for(stored_name)
+    return path.read_bytes() if path.exists() else None
 
 
 def path_for(stored_name: str) -> Path:
@@ -130,7 +202,15 @@ def path_for(stored_name: str) -> Path:
     return candidate
 
 
-def delete(stored_name: str) -> None:
+def delete(*, storage: str, stored_name: str, remote_pathname: str | None) -> None:
+    if storage == "blob" and remote_pathname:
+        try:
+            from vercel import blob
+
+            blob.delete_blob(remote_pathname)
+        except Exception as exc:  # pragma: no cover - best effort cleanup
+            logger.warning("Blob delete failed: %s", type(exc).__name__)
+        return
     try:
         path_for(stored_name).unlink(missing_ok=True)
     except MediaRejected:

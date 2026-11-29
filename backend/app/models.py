@@ -149,6 +149,11 @@ class MediaAsset(Base):
     original_filename: Mapped[str | None] = mapped_column(String(255), nullable=True)
     # Relative to the media root, so the row survives the directory moving.
     stored_name: Mapped[str] = mapped_column(String(128), nullable=False)
+    # Where the bytes actually are: "local" for a disk under the app, "blob"
+    # for Vercel Blob. Recorded per file, so a store that is turned on later
+    # does not invalidate what came before.
+    storage: Mapped[str] = mapped_column(String(8), nullable=False, default="local")
+    remote_pathname: Mapped[str | None] = mapped_column(String(255), nullable=True)
 
     # Coordinates found in the file itself, kept apart from the ticket
     # coordinates: a photo can be taken somewhere other than the problem, so

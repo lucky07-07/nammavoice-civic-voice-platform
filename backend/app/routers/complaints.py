@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
-from fastapi.responses import FileResponse
+from fastapi import Response
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
@@ -223,27 +223,36 @@ def report_volume(
     ]
 
 
-@router.get("/media/{media_id}", response_class=FileResponse)
+@router.get("/media/{media_id}", response_class=Response)
 def get_media(media_id: str, db: Annotated[Session, Depends(get_db)]) -> FileResponse:
     """Serve the bytes of one attachment."""
     asset = db.get(MediaAsset, media_id)
     if asset is None:
         raise HTTPException(status_code=404, detail=f"No media with id {media_id}")
     try:
-        path = media.path_for(asset.stored_name)
+        payload = media.read(
+            storage=asset.storage,
+            stored_name=asset.stored_name,
+            remote_pathname=asset.remote_pathname,
+        )
     except media.MediaRejected as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    if not path.exists():
-        # Storage is per-instance on serverless runtimes, so this is expected
-        # there rather than a bug, and the message says so.
+    except Exception as exc:
+        raise HTTPException(
+            status_code=502, detail=f"Storage did not answer: {type(exc).__name__}"
+        ) from exc
+
+    if payload is None:
+        # Expected on a serverless instance that has recycled while the app is
+        # still using local storage, so the message says what to do about it.
         raise HTTPException(
             status_code=410,
             detail=(
-                "The file is no longer on this instance. Attachments need "
-                "durable storage to survive a restart."
+                "The file is no longer on this instance. Connect a Vercel Blob "
+                "store (BLOB_READ_WRITE_TOKEN) so attachments outlive a restart."
             ),
         )
-    return FileResponse(path, media_type=asset.content_type)
+    return Response(content=payload, media_type=asset.content_type)
 
 
 @router.post("/{complaint_id}/media", response_model=MediaRead, status_code=201)
@@ -278,6 +287,8 @@ async def attach_media(
         byte_size=stored.byte_size,
         original_filename=file.filename,
         stored_name=stored.stored_name,
+        storage=stored.storage,
+        remote_pathname=stored.remote_pathname,
         exif_latitude=stored.exif_latitude,
         exif_longitude=stored.exif_longitude,
         captured_at=stored.captured_at,
