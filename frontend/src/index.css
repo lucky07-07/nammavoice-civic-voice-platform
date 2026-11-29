@@ -21,6 +21,28 @@ body {
 }
 
 @layer base {
+  /* A cursor of the project's own: a leaf ring with a solid centre, carrying
+     a paper-coloured halo so it stays visible over the building, the map and
+     a photograph alike. Only interactive things get it, so the cursor still
+     tells you what is clickable. */
+  :root {
+    --cursor-ring: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26'%3E%3Ccircle cx='13' cy='13' r='9.5' fill='none' stroke='%23f6f2e7' stroke-width='3.5' opacity='.85'/%3E%3Ccircle cx='13' cy='13' r='9.5' fill='none' stroke='%2344683d' stroke-width='1.6'/%3E%3Ccircle cx='13' cy='13' r='2.6' fill='%2344683d'/%3E%3C/svg%3E") 13 13, pointer;
+  }
+
+  button:not(:disabled),
+  a[href],
+  summary,
+  [role='button']:not([aria-disabled='true']),
+  label:has(input[type='checkbox']),
+  label:has(input[type='radio']) {
+    cursor: var(--cursor-ring);
+  }
+
+  button:disabled,
+  [aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+
   /* Every control needs a visible focus ring. The quiet text buttons in this
      interface have no border of their own, so without this a keyboard user
      cannot tell where they are. Pointer users never see it. */
@@ -56,16 +78,22 @@ body {
   }
 
   /* Most actions are text. Only the single primary action is filled. */
+  /* Text actions carry a tinted highlight on hover and a real pressed state,
+     so there is feedback at every stage of a click, not just a colour change
+     on the label. */
   .link {
-    @apply text-sm text-ink-muted underline-offset-[5px] transition hover:text-leaf-200 hover:underline
-      disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:no-underline;
+    @apply -mx-1.5 rounded-[2px] px-1.5 py-0.5 text-sm text-ink-muted underline-offset-[5px]
+      transition-colors duration-150 hover:bg-leaf-700/35 hover:text-leaf-300 hover:underline
+      active:bg-leaf-700/60 active:text-leaf-400
+      disabled:pointer-events-none disabled:opacity-40;
   }
   .link-strong {
-    @apply link text-ink hover:text-leaf-200;
+    @apply link font-medium text-ink hover:text-leaf-300;
   }
   .btn-solid {
-    @apply bg-leaf-200 px-4 py-2 text-sm font-medium text-canvas transition hover:bg-leaf-100
-      disabled:cursor-not-allowed disabled:bg-leaf-700 disabled:text-canvas-tint;
+    @apply bg-leaf-300 px-4 py-2 text-sm font-medium text-canvas transition-all duration-150
+      hover:bg-leaf-400 active:translate-y-px
+      disabled:pointer-events-none disabled:bg-leaf-700 disabled:text-canvas-tint;
   }
 
   .field {
@@ -88,8 +116,11 @@ body {
   background: #efe9da;
   font-family: inherit;
 }
+/* OpenStreetMap tiles are saturated and green-heavy; this pulls them back to
+   a pale printed plan in the page's own warmth, so the tickets are the only
+   strong colour on the map. */
 .leaflet-tile-pane {
-  filter: grayscale(0.55) saturate(0.7) brightness(1.06) contrast(0.92) sepia(0.12);
+  filter: grayscale(0.72) sepia(0.32) saturate(0.85) brightness(1.08) contrast(0.88);
 }
 .leaflet-popup-content-wrapper,
 .leaflet-popup-tip {
@@ -103,6 +134,32 @@ body {
   margin: 10px 12px;
   font-size: 12px;
   line-height: 1.55;
+}
+
+/* Tooltips follow the paper, not Leaflet's default white box. */
+.leaflet-tooltip {
+  background: #f6f2e7;
+  color: #23281f;
+  border: 1px solid rgba(35, 40, 31, 0.16);
+  border-radius: 0;
+  box-shadow: none;
+  font-size: 11px;
+  padding: 3px 7px;
+}
+.leaflet-tooltip-top::before {
+  border-top-color: rgba(35, 40, 31, 0.16);
+}
+
+/* Markers respond to the pointer, so the map feels alive under the cursor. */
+.leaflet-interactive {
+  transition:
+    stroke-width 150ms ease,
+    fill-opacity 150ms ease;
+  cursor: var(--cursor-ring);
+}
+.leaflet-interactive:hover {
+  stroke-width: 3;
+  fill-opacity: 0.9;
 }
 .leaflet-bar a,
 .leaflet-control-attribution {
