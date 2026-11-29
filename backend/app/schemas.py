@@ -156,6 +156,41 @@ class TTSResponse(Strict):
 # ----------------------------------------------------------------------
 # Complaints
 # ----------------------------------------------------------------------
+class MediaKind(StrEnum):
+    image = "image"
+    video = "video"
+
+
+class MediaRead(Strict):
+    """A photo or video attached to a ticket. Bytes are served separately."""
+
+    model_config = ConfigDict(extra="forbid", from_attributes=True)
+
+    id: str
+    complaint_id: str
+    kind: MediaKind
+    content_type: str
+    byte_size: int
+    original_filename: str | None
+    # Coordinates read out of the file, kept separate from the ticket
+    # coordinates: evidence of where the camera was, not a claim about where
+    # the problem is.
+    exif_latitude: float | None
+    exif_longitude: float | None
+    captured_at: datetime | None
+    created_at: datetime
+
+
+class VolumePoint(Strict):
+    """One month of the report-volume series."""
+
+    month: str  # YYYY-MM
+    label: str  # e.g. "Nov"
+    total: int
+    resolved: int
+    open: int
+
+
 class StatusEvent(Strict):
     status: Status
     at: datetime
@@ -223,6 +258,7 @@ class ComplaintRead(Strict):
     contact_phone: str | None
     created_at: datetime
     updated_at: datetime
+    media: list[MediaRead] = Field(default_factory=list)
 
 
 class VoiceChatResponse(Strict):

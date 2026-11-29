@@ -123,6 +123,45 @@ class Complaint(Base):
     )
 
     cluster: Mapped[ComplaintCluster | None] = relationship(back_populates="complaints")
+    media: Mapped[list["MediaAsset"]] = relationship(
+        back_populates="complaint", cascade="all, delete-orphan", order_by="MediaAsset.created_at"
+    )
+
+
+class MediaAsset(Base):
+    """A photo or a short video a citizen attached to a ticket.
+
+    The bytes live on disk, not in the database; this row holds what the
+    department and the citizen need to see, plus the provenance of any
+    coordinates read out of the file.
+    """
+
+    __tablename__ = "media_assets"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    complaint_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("complaints.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+
+    kind: Mapped[str] = mapped_column(String(8), nullable=False)  # image | video
+    content_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    byte_size: Mapped[int] = mapped_column(Integer, nullable=False)
+    original_filename: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    # Relative to the media root, so the row survives the directory moving.
+    stored_name: Mapped[str] = mapped_column(String(128), nullable=False)
+
+    # Coordinates found in the file itself, kept apart from the ticket
+    # coordinates: a photo can be taken somewhere other than the problem, so
+    # these are shown as a suggestion and never silently adopted.
+    exif_latitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    exif_longitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    captured_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow
+    )
+
+    complaint: Mapped["Complaint"] = relationship(back_populates="media")
 
 
 Index("ix_complaints_category_created", Complaint.category, Complaint.created_at)
