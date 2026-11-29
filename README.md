@@ -17,13 +17,12 @@ reported the same problem within 30 metres, and reads the status back out loud.
 > Theme: public infrastructure and civic services.
 >
 > The page is set on paper, in a Lalbagh palette — lime-wash, leaf, gulmohar clay,
-> jacaranda. Behind the text is the **Glass House at Lalbagh**, built as a small
-> three.js scene and rendered entirely through `AsciiEffect`, so every mark in the
-> drawing is a character in a table. It is wireframe on purpose: an ASCII grid can
-> resolve an edge into a line, while a filled surface only ever becomes noise. The
-> scene is modelled, not traced from a photograph, so no stock imagery ships here.
-> three.js loads on its own chunk, after the interface is usable, and the drawing
-> recedes on the department desk where there is data to read.
+> jacaranda. Behind it stands **Vidhana Soudha**, modelled and rendered with
+> three.js: the dome on its ringed drum, the portico, the wings and their corner
+> pavilions. It is lit softly, tinted into the palette, masked so its edges
+> dissolve into the paper, and given the lower right of the viewport so it is
+> never behind a paragraph. It does not move — one render at mount, one more on
+> resize — and three.js loads on its own chunk, after the interface is usable.
 
 ---
 
@@ -38,7 +37,8 @@ reported the same problem within 30 metres, and reads the status back out loud.
 | **One tool layer, two surfaces** | The civic tools are an MCP server over stdio and the agent's in-process toolset |
 | **Evidence, not just words** | A citizen can attach photos or video; any GPS tags in a file are recorded against the file, never applied to the ticket |
 | **A desk that shows the shape of the work** | Tickets by category as a ring, an eight-month report-volume series, and the tickets that have waited longest |
-| **Drawn, not decorated** | The backdrop is a three.js model of the Lalbagh Glass House rendered as ASCII; the interface itself is hairlines and type, with one accent and no emoji |
+| **Drawn, not decorated** | The backdrop is a three.js model of Vidhana Soudha, lit like late afternoon and given its own corner of the page; the interface is hairlines and type, with one accent and no emoji |
+| **A map that carries data** | Colour is the category, radius the severity, resolved fades back and duplicates are hollow; the legend doubles as a live filter |
 
 ![The department desk](docs/screenshot-admin.jpg)
 
@@ -133,6 +133,8 @@ lists every variable.
 | `OPENROUTER_MODEL` | Default `google/gemma-4-31b-it` (Gemma 4, thinking enabled) |
 | `DATABASE_URL` | PostgreSQL + PostGIS URL. Leave blank for the SQLite fallback |
 | `DUPLICATE_RADIUS_METERS` | Duplicate radius, default `30` |
+| `BLOB_READ_WRITE_TOKEN` | Vercel Blob store token. Without it, attachments go to a local directory |
+| `MEDIA_ROOT` | Overrides where local attachments are written |
 
 `/health` and `/voice/capabilities` report which of these are actually live, so
 the UI shows the real state instead of claiming every feature works.
@@ -294,6 +296,15 @@ vercel env add BODHAN_API_KEY production
 vercel env add OPENROUTER_API_KEY production
 vercel --prod
 ```
+
+**Attachments.** Create a Blob store under the project's Storage tab (Hobby
+includes 1 GB and 10 GB of transfer a month, and blocks rather than bills when
+you exceed it). That sets `BLOB_READ_WRITE_TOKEN`, and uploads move to the
+store automatically — written with `access="private"` and read back through
+`/api/complaints/media/{id}`, because these are photographs of someone's
+street, not public assets. Without the token the app writes to a local
+directory, which on a serverless instance disappears when it recycles; the
+endpoint then answers 410 and says so.
 
 Without `DATABASE_URL` the deployed app keeps SQLite in the platform temp
 directory. That is per-instance and disappears when the instance is recycled,
