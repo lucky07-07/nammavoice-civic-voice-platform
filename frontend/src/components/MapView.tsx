@@ -177,7 +177,7 @@ export default function MapView({
       </MapContainer>
 
       {/* The legend is also the filter, and the bars follow what it shows. */}
-      <div className="pointer-events-auto absolute bottom-2 left-2 z-[400] max-w-[15rem] border border-ink/[0.12] bg-canvas/92 px-2.5 py-2 text-[10px] text-ink-muted backdrop-blur-[2px]">
+      <div className="pointer-events-auto absolute bottom-2 left-2 z-[400] max-w-[15rem] border border-ink/[0.12] bg-canvas/92 px-2.5 py-2 text-[11px] text-ink-muted backdrop-blur-[2px]">
         <ul className="space-y-1.5">
           {(Object.keys(CATEGORY_LABEL) as Category[]).map((category) => {
             const off = hidden.has(category)

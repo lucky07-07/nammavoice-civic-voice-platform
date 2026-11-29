@@ -397,7 +397,7 @@ export default function CitizenVoiceApp({ capabilities }: Props) {
         {attachments.length > 0 && (
           <ul className="mt-4 flex flex-wrap gap-3">
             {attachments.map((file, index) => (
-              <li key={`${file.name}-${index}`} className="flex items-center gap-2 text-xs text-ink-muted">
+              <li key={`${file.name}-${index}`} className="flex items-center gap-2 text-[13px] text-ink-muted">
                 <StagedThumb file={file} />
                 <span className="max-w-[9rem] truncate">{file.name}</span>
                 <button
@@ -418,7 +418,7 @@ export default function CitizenVoiceApp({ capabilities }: Props) {
           onSubmit={(text) => void sendTranscript(text, null)}
         />
 
-        <p className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-faint">
+        <p className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-ink-faint">
           <span>try</span>
           {SAMPLES.map((sample) => (
             <button
@@ -439,21 +439,21 @@ export default function CitizenVoiceApp({ capabilities }: Props) {
       </section>
 
       {attachments.length > 0 && (
-        <p className="text-xs leading-relaxed text-ink-faint">
+        <p className="text-[13px] leading-relaxed text-ink-faint">
           {attachments.length} file{attachments.length === 1 ? '' : 's'} will be attached once the ticket
           is raised. Nothing is uploaded for a report that is never filed.
         </p>
       )}
-      {uploading && <p className="text-xs text-ink-muted">Attaching files…</p>}
+      {uploading && <p className="text-[13px] text-ink-muted">Attaching files…</p>}
 
       {error && <p className="text-sm text-clay">{error}</p>}
-      {notice && !error && <p className="text-xs leading-relaxed text-ink-faint">{notice}</p>}
+      {notice && !error && <p className="text-[13px] leading-relaxed text-ink-faint">{notice}</p>}
 
       {transcript && (
         <section>
           <p className="label">you said</p>
           <p className="mt-3 text-[17px] leading-relaxed text-ink">{transcript}</p>
-          <p className="mt-2 text-xs text-ink-faint">
+          <p className="mt-2 text-[13px] text-ink-faint">
             {sttProvider === 'bodhan-indic-transcribe'
               ? `heard by ${capabilities?.stt.model ?? 'indic-transcribe'}`
               : sttProvider === 'client-web-speech'
@@ -606,14 +606,14 @@ function Attachments({ media }: { media: MediaAsset[] }) {
                 />
               )}
             </a>
-            <p className="mt-1 text-[11px] text-ink-faint">
+            <p className="mt-1 text-[12px] text-ink-faint">
               {Math.max(1, Math.round(item.byte_size / 1024))} KB
             </p>
           </li>
         ))}
       </ul>
       {withFix.length > 0 && (
-        <p className="mt-3 max-w-lg text-xs leading-relaxed text-ink-muted">
+        <p className="mt-3 max-w-lg text-[13px] leading-relaxed text-ink-muted">
           {withFix.length === 1 ? 'One file carries' : `${withFix.length} files carry`} a location fix of
           its own ({withFix[0]?.exif_latitude?.toFixed(5)}, {withFix[0]?.exif_longitude?.toFixed(5)}). It
           is recorded against the file as evidence of where the camera stood, and deliberately not applied
@@ -788,7 +788,7 @@ function Progress({ complaint }: { complaint: Complaint }) {
                 {current ? '→ ' : done ? '· ' : '  '}
                 {STATUS_LABEL[status]}
               </span>
-              <span className="font-mono text-xs text-ink-faint">
+              <span className="font-mono text-[13px] text-ink-faint">
                 {event ? new Date(event.at).toLocaleString() : '—'}
               </span>
             </li>
@@ -806,7 +806,7 @@ function Thinking({ steps, model }: { steps: ThinkingStep[]; model: string | nul
       <button type="button" onClick={() => setOpen((value) => !value)} className="link-strong">
         {open ? 'hide' : 'show'} how this was decided ({steps.length} steps)
       </button>
-      <p className="mt-1 text-xs text-ink-faint">
+      <p className="mt-1 text-[13px] text-ink-faint">
         {model ? `${model}, thinking enabled` : 'deterministic keyword classifier'}
       </p>
       {open && (
@@ -817,7 +817,7 @@ function Thinking({ steps, model }: { steps: ThinkingStep[]; model: string | nul
                 <span className="text-ink-faint">{step.kind.replace('_', ' ')}</span> {step.label}
               </p>
               {step.detail && (
-                <p className="mt-1 break-words font-mono text-xs leading-relaxed text-ink-muted">
+                <p className="mt-1 break-words font-mono text-[13px] leading-relaxed text-ink-muted">
                   {step.detail}
                 </p>
               )}

@@ -14,7 +14,9 @@ export default {
           edge: '#d9d1ba',
           line: '#c6bda3',
         },
-        ink: { DEFAULT: '#23281f', muted: '#5f6355', faint: '#8d8c7c' },
+        // faint was #8d8c7c, which is 3.2:1 on paper — under the 4.5:1 that
+        // small text needs. Darkened until it passes.
+        ink: { DEFAULT: '#23281f', muted: '#5f6355', faint: '#6f6e5d' },
         leaf: { 100: '#86a877', 200: '#5c8552', 300: '#44683d', 400: '#31512d', 700: '#b9cbaa' },
         clay: { DEFAULT: '#b2543a', dim: '#d99a84' },
         jacaranda: { DEFAULT: '#7d6aa8', dim: '#b9aed2' },

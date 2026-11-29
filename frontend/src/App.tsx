@@ -39,7 +39,7 @@ export default function App() {
         <div className="mx-auto flex w-full max-w-6xl items-baseline justify-between gap-4 px-6 py-5">
           <div className="flex items-baseline gap-3">
             <span className="font-sans text-[15px] font-medium tracking-[0.14em] text-ink">NammaVoice</span>
-            <span className="hidden text-xs text-ink-faint sm:inline">Bengaluru</span>
+            <span className="hidden text-[13px] text-ink-faint sm:inline">Bengaluru</span>
           </div>
           <nav className="flex items-baseline gap-5" aria-label="Switch between the citizen app and the admin view">
             <ModeButton active={mode === 'citizen'} onClick={() => setMode('citizen')}>
@@ -75,7 +75,7 @@ export default function App() {
       <footer className="mx-auto w-full max-w-6xl px-6 pb-12">
         <div className="rule" />
         <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2 pt-4">
-          <p className="max-w-xl text-xs leading-relaxed text-ink-faint">
+          <p className="max-w-xl text-[13px] leading-relaxed text-ink-faint">
             Routed through{' '}
             <span className="text-leaf-200">
               {capabilities?.submission_channel ??

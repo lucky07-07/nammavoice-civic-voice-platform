@@ -139,7 +139,7 @@ export default function AdminDashboard({ capabilities }: Props) {
                   <span className="text-sm text-ink group-hover:text-leaf-200">
                     {CATEGORY_LABEL[cluster.category]}
                   </span>
-                  <span className="font-mono text-xs text-ink-faint">
+                  <span className="font-mono text-[13px] text-ink-faint">
                     {cluster.centroid_latitude.toFixed(5)}, {cluster.centroid_longitude.toFixed(5)}
                   </span>
                   <span className="text-sm text-clay">{cluster.member_count} reports</span>
@@ -226,7 +226,7 @@ export default function AdminDashboard({ capabilities }: Props) {
                     </span>
                   </span>
                   <span className="mt-1 line-clamp-2 block text-sm">{complaint.summary_en}</span>
-                  <span className="mt-1 block text-xs text-ink-faint">
+                  <span className="mt-1 block text-[13px] text-ink-faint">
                     {STATUS_LABEL[complaint.status]} · {LANGUAGE_LABEL[complaint.language]}
                     {complaint.is_code_mixed ? ' + English' : ''}
                     {complaint.cluster_id ? ' · clustered' : ''}
@@ -353,7 +353,7 @@ function Breakdown({ stats, volume }: { stats: DashboardStats; volume: VolumePoi
               </li>
             ))}
           </ul>
-          <p className="mt-6 text-xs leading-relaxed text-ink-faint">
+          <p className="mt-6 text-[13px] leading-relaxed text-ink-faint">
             Every ticket carries {stats.submission_channel}.
           </p>
         </div>
@@ -402,7 +402,7 @@ function Attention({
                     {CATEGORY_LABEL[complaint.category]}
                     <span className="text-ink-faint"> · {complaint.ward ?? 'ward not stated'}</span>
                   </span>
-                  <span className="mt-0.5 block font-mono text-xs text-ink-faint">
+                  <span className="mt-0.5 block font-mono text-[13px] text-ink-faint">
                     {complaint.ticket_id} · {STATUS_LABEL[complaint.status]}
                   </span>
                 </span>
@@ -505,7 +505,7 @@ function CategoryDonut({ stats }: { stats: DashboardStats }) {
                 {CATEGORY_LABEL[segment.category]}
               </span>
               <span className="font-mono text-ink">{segment.value}</span>
-              <span className="w-10 text-right font-mono text-xs text-ink-faint">
+              <span className="w-10 text-right font-mono text-[13px] text-ink-faint">
                 {Math.round(segment.share * 100)}%
               </span>
             </li>
@@ -532,7 +532,7 @@ function VolumeChart({ points }: { points: VolumePoint[] }) {
     <div className="min-w-0">
       <div className="flex items-baseline justify-between gap-4">
         <p className="label">report volume</p>
-        <p className="text-xs text-ink-faint">
+        <p className="text-[13px] text-ink-faint">
           {reading
             ? `${reading.label}: ${reading.total} reported · ${reading.resolved} resolved · ${reading.open} open`
             : `last ${points.length} months · peak ${max}`}
@@ -610,7 +610,7 @@ function VolumeChart({ points }: { points: VolumePoint[] }) {
         })}
       </svg>
 
-      <p className="mt-2 flex items-center gap-5 text-xs text-ink-faint">
+      <p className="mt-2 flex items-center gap-5 text-[13px] text-ink-faint">
         <span className="flex items-center gap-2">
           <span className="h-2 w-2" style={{ background: '#b2543a' }} /> still open
         </span>
@@ -685,7 +685,7 @@ function Ticket({
           </button>
         )}
       </div>
-      <p className="mt-3 text-xs text-ink-faint">
+      <p className="mt-3 text-[13px] text-ink-faint">
         Status only moves forward, so a citizen is never told a ticket went backwards.
       </p>
     </section>
@@ -760,7 +760,7 @@ function ClusterPanel({
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-baseline justify-between gap-x-4">
                       <span className="font-mono text-xs text-leaf-300">{member.ticket_id}</span>
-                      <span className="text-xs text-ink-faint">
+                      <span className="text-[13px] text-ink-faint">
                         {STATUS_LABEL[member.status]}
                         {member.is_duplicate_of ? ' · duplicate' : ''}
                       </span>
@@ -788,7 +788,7 @@ function ClusterPanel({
               >
                 merge as one problem
               </button>
-              <p className="mt-2 text-xs text-ink-faint">
+              <p className="mt-2 text-[13px] text-ink-faint">
                 Recorded with who merged it and when. Nothing is deleted.
               </p>
             </>
