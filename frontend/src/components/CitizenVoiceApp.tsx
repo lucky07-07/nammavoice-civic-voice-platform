@@ -21,6 +21,7 @@ import {
   STATUS_ORDER,
   type Capabilities,
   type Complaint,
+  type MediaAsset,
   type Language,
   type ThinkingStep,
   type VoiceChatResponse,
@@ -63,6 +64,11 @@ export default function CitizenVoiceApp({ capabilities }: Props) {
   const [location, setLocation] = useState<{ latitude: number; longitude: number; accuracy: number } | null>(null)
   const [locationState, setLocationState] = useState<'idle' | 'asking' | 'granted' | 'refused'>('idle')
   const [speaking, setSpeaking] = useState(false)
+  // Files are staged here until a ticket exists to hang them on, so nothing
+  // is uploaded for a report that was never filed.
+  const [attachments, setAttachments] = useState<File[]>([])
+  const [uploading, setUploading] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   const recordingRef = useRef<RecordingHandle | null>(null)
   const meterRef = useRef<{ level: () => number; close: () => void } | null>(null)
@@ -129,12 +135,36 @@ export default function CitizenVoiceApp({ capabilities }: Props) {
         setResponse(result)
         setFlow('result')
         if (result.notice) setNotice(result.notice)
+
+        if (result.complaint && attachments.length > 0) {
+          setUploading(true)
+          const failures: string[] = []
+          for (const file of attachments) {
+            try {
+              await api.attachMedia(result.complaint.id, file)
+            } catch (uploadError) {
+              failures.push(
+                uploadError instanceof ApiError ? uploadError.message : `${file.name} failed to upload`,
+              )
+            }
+          }
+          try {
+            // Re-read so the ticket shown includes whatever actually landed.
+            const refreshed = await api.complaint(result.complaint.id)
+            setResponse({ ...result, complaint: refreshed })
+          } catch {
+            // The ticket exists either way; the attachments just will not show.
+          }
+          setAttachments([])
+          setUploading(false)
+          if (failures.length > 0) setNotice(failures.join(' '))
+        }
       } catch (chatError) {
         setError(chatError instanceof ApiError ? chatError.message : 'Something went wrong.')
         setFlow('idle')
       }
     },
-    [language, location],
+    [language, location, attachments],
   )
 
   const beginListening = useCallback(async () => {
@@ -254,6 +284,7 @@ export default function CitizenVoiceApp({ capabilities }: Props) {
     setError(null)
     setNotice(null)
     setSttProvider(null)
+    setAttachments([])
   }
 
   const busy = flow === 'transcribing' || flow === 'thinking'
@@ -314,6 +345,30 @@ export default function CitizenVoiceApp({ capabilities }: Props) {
             ))}
           </div>
 
+          <button
+            type="button"
+            className="link"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={listening || busy}
+          >
+            add a photo or video
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*,video/*"
+            // On a phone this opens the rear camera rather than the gallery,
+            // which is what someone standing in front of the pothole wants.
+            capture="environment"
+            multiple
+            className="hidden"
+            onChange={(event) => {
+              const picked = Array.from(event.target.files ?? [])
+              setAttachments((current) => [...current, ...picked].slice(0, 4))
+              event.target.value = ''
+            }}
+          />
+
           {location ? (
             <span className="text-ink-faint">
               location shared ±{Math.round(location.accuracy)} m{' '}
@@ -334,6 +389,25 @@ export default function CitizenVoiceApp({ capabilities }: Props) {
             </button>
           )}
         </div>
+
+        {attachments.length > 0 && (
+          <ul className="mt-4 flex flex-wrap gap-3">
+            {attachments.map((file, index) => (
+              <li key={`${file.name}-${index}`} className="flex items-center gap-2 text-xs text-ink-muted">
+                <StagedThumb file={file} />
+                <span className="max-w-[9rem] truncate">{file.name}</span>
+                <button
+                  type="button"
+                  className="text-ink-faint transition hover:text-clay"
+                  onClick={() => setAttachments((current) => current.filter((_, i) => i !== index))}
+                  aria-label={`Remove ${file.name}`}
+                >
+                  remove
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
 
         <TypedEntry
           disabled={listening || busy}
@@ -359,6 +433,14 @@ export default function CitizenVoiceApp({ capabilities }: Props) {
           ))}
         </p>
       </section>
+
+      {attachments.length > 0 && (
+        <p className="text-xs leading-relaxed text-ink-faint">
+          {attachments.length} file{attachments.length === 1 ? '' : 's'} will be attached once the ticket
+          is raised. Nothing is uploaded for a report that is never filed.
+        </p>
+      )}
+      {uploading && <p className="text-xs text-ink-muted">Attaching files…</p>}
 
       {error && <p className="text-sm text-clay">{error}</p>}
       {notice && !error && <p className="text-xs leading-relaxed text-ink-faint">{notice}</p>}
@@ -446,6 +528,63 @@ function MicButton({
       >
         {listening ? asciiMeter(Math.max(level, 0.08), 24, tick) : busy ? asciiMeter(0.2, 24, tick) : asciiMeter(0, 24, 0)}
       </pre>
+    </div>
+  )
+}
+
+function StagedThumb({ file }: { file: File }) {
+  const [url, setUrl] = useState<string | null>(null)
+
+  useEffect(() => {
+    const objectUrl = URL.createObjectURL(file)
+    setUrl(objectUrl)
+    // Object URLs hold the file in memory until they are revoked.
+    return () => URL.revokeObjectURL(objectUrl)
+  }, [file])
+
+  if (!url) return <span className="h-10 w-10 bg-canvas-sink" />
+  return file.type.startsWith('video/') ? (
+    <video src={url} className="h-10 w-10 object-cover" muted />
+  ) : (
+    <img src={url} alt="" className="h-10 w-10 object-cover" />
+  )
+}
+
+/** Attachments that are on the ticket, served from the API. */
+function Attachments({ media }: { media: MediaAsset[] }) {
+  if (media.length === 0) return null
+  const withFix = media.filter((item) => item.exif_latitude != null)
+  return (
+    <div>
+      <p className="label">attached</p>
+      <ul className="mt-3 flex flex-wrap gap-3">
+        {media.map((item) => (
+          <li key={item.id}>
+            <a href={api.mediaUrl(item.id)} target="_blank" rel="noreferrer" title={item.original_filename ?? ''}>
+              {item.kind === 'video' ? (
+                <video src={api.mediaUrl(item.id)} className="h-24 w-32 object-cover" controls muted />
+              ) : (
+                <img
+                  src={api.mediaUrl(item.id)}
+                  alt={item.original_filename ?? 'Attached photo'}
+                  className="h-24 w-32 object-cover"
+                />
+              )}
+            </a>
+            <p className="mt-1 text-[11px] text-ink-faint">
+              {Math.max(1, Math.round(item.byte_size / 1024))} KB
+            </p>
+          </li>
+        ))}
+      </ul>
+      {withFix.length > 0 && (
+        <p className="mt-3 max-w-lg text-xs leading-relaxed text-ink-muted">
+          {withFix.length === 1 ? 'One file carries' : `${withFix.length} files carry`} a location fix of
+          its own ({withFix[0]?.exif_latitude?.toFixed(5)}, {withFix[0]?.exif_longitude?.toFixed(5)}). It
+          is recorded against the file as evidence of where the camera stood, and deliberately not applied
+          to the ticket.
+        </p>
+      )}
     </div>
   )
 }
@@ -543,6 +682,8 @@ function Outcome({
             </Fact>
             <Fact label="sent to the department">{complaint.summary_en}</Fact>
           </dl>
+
+          <Attachments media={complaint.media} />
 
           <Progress complaint={complaint} />
 

@@ -42,6 +42,30 @@ export interface DraftComplaint {
   confidence: number
 }
 
+export type MediaKind = 'image' | 'video'
+
+export interface MediaAsset {
+  id: string
+  complaint_id: string
+  kind: MediaKind
+  content_type: string
+  byte_size: number
+  original_filename: string | null
+  /** Coordinates read from the file itself, never applied to the ticket. */
+  exif_latitude: number | null
+  exif_longitude: number | null
+  captured_at: string | null
+  created_at: string
+}
+
+export interface VolumePoint {
+  month: string
+  label: string
+  total: number
+  resolved: number
+  open: number
+}
+
 export interface Complaint {
   id: string
   ticket_id: string
@@ -68,6 +92,7 @@ export interface Complaint {
   contact_phone: string | null
   created_at: string
   updated_at: string
+  media: MediaAsset[]
 }
 
 export interface DuplicateMatch {

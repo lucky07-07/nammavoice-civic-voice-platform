@@ -12,9 +12,11 @@ import type {
   Complaint,
   DashboardStats,
   Language,
+  MediaAsset,
   Status,
   TranscriptionResult,
   VoiceChatResponse,
+  VolumePoint,
 } from '../types'
 
 const BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? '/api'
@@ -130,6 +132,17 @@ export const api = {
   byTicketId: (ticketId: string) => request<Complaint>(`/complaints/ticket/${encodeURIComponent(ticketId)}`),
 
   stats: () => request<DashboardStats>('/complaints/stats'),
+
+  volume: (months = 8) => request<VolumePoint[]>(`/complaints/stats/volume?months=${months}`),
+
+  attachMedia: (complaintId: string, file: File) => {
+    const form = new FormData()
+    form.append('file', file, file.name)
+    return request<MediaAsset>(`/complaints/${complaintId}/media`, { method: 'POST', body: form })
+  },
+
+  /** Where the bytes of an attachment are served from. */
+  mediaUrl: (mediaId: string) => `${BASE}/complaints/media/${mediaId}`,
 
   updateStatus: (id: string, status: Status, note?: string, actor = 'admin') =>
     request<Complaint>(`/complaints/${id}/status`, {
