@@ -5,12 +5,16 @@ Telugu, Hindi, English or the code-mixed speech people actually use. NammaVoice
 turns the utterance into a routed civic ticket, checks whether someone already
 reported the same problem within 30 metres, and reads the status back out loud.
 
+**Live:** <https://nammavoice-bengaluru.vercel.app> · API reference at
+<https://nammavoice-bengaluru.vercel.app/api/docs>
+
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.120-009688?logo=fastapi&logoColor=white)
 ![React](https://img.shields.io/badge/React-18-61dafb?logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178c6?logo=typescript&logoColor=white)
 ![PostGIS](https://img.shields.io/badge/PostgreSQL-PostGIS-336791?logo=postgresql&logoColor=white)
 ![MCP](https://img.shields.io/badge/MCP-server-8b5cf6)
-![Languages](https://img.shields.io/badge/languages-kn%20%C2%B7%20te%20%C2%B7%20hi%20%C2%B7%20en-ffb020)
+![Languages](https://img.shields.io/badge/languages-kn%20%C2%B7%20te%20%C2%B7%20hi%20%C2%B7%20en-b2543a)
+![three.js](https://img.shields.io/badge/three.js-backdrop-44683d)
 
 ![The citizen side](docs/screenshot-citizen.jpg)
 
@@ -297,7 +301,8 @@ vercel env add OPENROUTER_API_KEY production
 vercel --prod
 ```
 
-**Attachments.** Create a Blob store under the project's Storage tab (Hobby
+**Attachments.** The deployed app stores them in Vercel Blob. Create a store
+under the project's Storage tab (Hobby
 includes 1 GB and 10 GB of transfer a month, and blocks rather than bills when
 you exceed it). That sets `BLOB_READ_WRITE_TOKEN`, and uploads move to the
 store automatically — written with `access="private"` and read back through
@@ -305,6 +310,12 @@ store automatically — written with `access="private"` and read back through
 street, not public assets. Without the token the app writes to a local
 directory, which on a serverless instance disappears when it recycles; the
 endpoint then answers 410 and says so.
+
+Every call in the Blob SDK is a coroutine, including `put_blob`. An
+un-awaited put uploads nothing while the ticket still records the file as
+stored, and only the read back reveals it — so `services/media.py` is async
+throughout and the round trip is verified against the live store, not just
+the 201.
 
 Without `DATABASE_URL` the deployed app keeps SQLite in the platform temp
 directory. That is per-instance and disappears when the instance is recycled,
