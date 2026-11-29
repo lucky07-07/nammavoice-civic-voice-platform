@@ -3,8 +3,8 @@ import AdminDashboard from './components/AdminDashboard'
 import CitizenVoiceApp from './components/CitizenVoiceApp'
 
 // three.js is most of the bundle and none of the interface depends on it, so
-// the drawing loads after the page is usable and on its own chunk.
-const AsciiBackdrop = lazy(() => import('./components/AsciiBackdrop'))
+// the building loads after the page is usable, on its own chunk.
+const VidhanaSoudha = lazy(() => import('./components/VidhanaSoudha'))
 import { api, ApiError } from './lib/api'
 import type { Capabilities } from './types'
 
@@ -30,7 +30,7 @@ export default function App() {
   return (
     <div className="relative min-h-full">
       <Suspense fallback={null}>
-        <AsciiBackdrop recede={mode === 'admin'} />
+        <VidhanaSoudha recede={mode === 'admin'} />
       </Suspense>
 
       {/* The masthead is a line of text, not a bar: the name, the one switch,
@@ -105,10 +105,10 @@ function ModeButton({
       type="button"
       onClick={onClick}
       aria-current={active ? 'page' : undefined}
-      className={`pb-1 text-sm transition ${
+      className={`rounded-[2px] px-2 pb-1 pt-0.5 text-sm transition-colors duration-150 ${
         active
-          ? 'border-b border-leaf-200 text-leaf-200'
-          : 'border-b border-transparent text-ink-faint hover:text-ink-muted'
+          ? 'border-b border-leaf-300 text-leaf-300'
+          : 'border-b border-transparent text-ink-faint hover:bg-leaf-700/35 hover:text-ink'
       }`}
     >
       {children}
