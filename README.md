@@ -36,6 +36,8 @@ reported the same problem within 30 metres, and reads the status back out loud.
 | **Nothing invented** | Coordinates, landmarks, ticket ids and portal acknowledgements are all structurally impossible for the model to fabricate — see the table below |
 | **Honest degradation** | When a speech or reasoning provider is down, the app keeps working and says exactly what it fell back to |
 | **One tool layer, two surfaces** | The civic tools are an MCP server over stdio and the agent's in-process toolset |
+| **Evidence, not just words** | A citizen can attach photos or video; any GPS tags in a file are recorded against the file, never applied to the ticket |
+| **A desk that shows the shape of the work** | Tickets by category as a ring, an eight-month report-volume series, and the tickets that have waited longest |
 | **Drawn, not decorated** | The backdrop is a three.js model of the Lalbagh Glass House rendered as ASCII; the interface itself is hairlines and type, with one accent and no emoji |
 
 ![The department desk](docs/screenshot-admin.jpg)
@@ -213,6 +215,9 @@ function and a `complaint_dashboard` view that folds duplicates away.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
+| POST | `/complaints/{id}/media` | Attach a photo or video (max 4 per ticket) |
+| GET | `/complaints/media/{media_id}` | Serve one attachment |
+| GET | `/complaints/stats/volume` | Reports per month, open and resolved |
 | POST | `/voice/transcribe` | Audio in, transcript out |
 | POST | `/voice/chat` | Utterance in; draft, reply, thinking trace, and a ticket when enough is known |
 | POST | `/voice/respond` | Reply text in, spoken audio out |
@@ -232,8 +237,9 @@ Requests are strict: unknown fields are rejected with 422 rather than ignored.
 
 ## Seed data
 
-`python -m app.seed` writes six Bengaluru demo tickets across the three
-categories, four languages and all five statuses. Two of them are reports of
+`python -m app.seed` writes ten Bengaluru demo tickets across the three
+categories, four languages and all five statuses, spread over eight months so
+the volume chart and the resolution rate have something real to describe. Two of them are reports of
 the same Whitefield pothole about 18 m apart, which produces one duplicate
 cluster through the ordinary 30 m rule rather than by hand. Every seeded row is
 marked `location_source="seeded_demo_data"` so demo coordinates can never be
@@ -257,6 +263,7 @@ nammavoice/
 │   │   ├── agent.py           Gemma 4 tool loop and the fallback classifier
 │   │   ├── services/
 │   │   │   ├── bodhan_speech.py   indic-transcribe and indic-speak
+│   │   │   ├── media.py           attachment storage and a small EXIF reader
 │   │   │   └── clustering.py      30 m ST_DWithin / Haversine detector
 │   │   └── routers/
 │   │       ├── voice.py           transcribe, chat, respond
