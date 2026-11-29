@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { AsciiEffect } from 'three/examples/jsm/effects/AsciiEffect.js'
 
@@ -17,13 +17,13 @@ import { AsciiEffect } from 'three/examples/jsm/effects/AsciiEffect.js'
  * leaf green on the page's own paper, so it reads as an ink sketch behind the
  * text rather than a photograph competing with it.
  *
- * Costs are kept deliberately low: a coarse character grid, a frame cap far
- * below display rate, no shadows, nothing at all when the viewer prefers
- * reduced motion, and everything released when the tab is hidden.
+ * It is a still life, not an animation: one render at mount, and another only
+ * if the window is resized. Nothing moves, nothing polls, and the page costs
+ * nothing to keep open -- which is also why the grid can be fine enough to
+ * read as a drawing rather than a texture.
  */
 
 const CHARS = ' .:-=+*#%@'
-const FRAME_INTERVAL = 1000 / 12
 
 interface Props {
   /**
@@ -35,25 +35,36 @@ interface Props {
 
 export default function AsciiBackdrop({ recede = false }: Props) {
   const hostRef = useRef<HTMLDivElement | null>(null)
+  const [narrow, setNarrow] = useState(false)
+
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 768px)')
+    setNarrow(query.matches)
+    const listener = (event: MediaQueryListEvent) => setNarrow(event.matches)
+    query.addEventListener('change', listener)
+    return () => query.removeEventListener('change', listener)
+  }, [])
 
   useEffect(() => {
     const host = hostRef.current
     if (!host) return undefined
 
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const narrow = window.innerWidth < 768
 
     const scene = new THREE.Scene()
     const camera = new THREE.PerspectiveCamera(46, host.clientWidth / host.clientHeight, 0.1, 400)
     // A three-quarter view from the lawn, looking along the length of the vault.
-    camera.position.set(-21, 10.5, 30)
+    camera.position.set(-15, 8.0, 21)
     camera.lookAt(-4.5, 4.5, -12)
 
     // Wireframe, not solid: the ASCII grid can resolve an edge into a line of
     // characters, but a filled surface only ever becomes a field of noise.
     // Drawing the structure as edges is what makes this read as a sketch.
-    const iron = new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true })
-    const faint = new THREE.MeshBasicMaterial({ color: 0x777777, wireframe: true })
+    // Light tints, not the palette's ink values: AsciiEffect picks a denser
+    // glyph for a brighter pixel, so a dark colour would simply disappear.
+    const iron = new THREE.MeshBasicMaterial({ color: 0xa9d79a, wireframe: true }) // leaf
+    const faint = new THREE.MeshBasicMaterial({ color: 0x7fa875, wireframe: true }) // leaf, further off
+    const warm = new THREE.MeshBasicMaterial({ color: 0xf2ab8e, wireframe: true }) // gulmohar clay
+    const bloom = new THREE.MeshBasicMaterial({ color: 0xc5b6ea, wireframe: true }) // jacaranda
     const group = new THREE.Group()
 
     // --- The barrel vault: repeated iron ribs ---------------------------
@@ -99,14 +110,14 @@ export default function AsciiBackdrop({ recede = false }: Props) {
     // --- The entrance bay at the near end ---------------------------------
     const mullion = new THREE.CylinderGeometry(0.06, 0.06, 9, 3)
     for (let i = -4; i <= 4; i += 1) {
-      const post = new THREE.Mesh(mullion, iron)
+      const post = new THREE.Mesh(mullion, warm)
       post.position.set(i * 1.25, 4.4, PITCH * 0.6)
       group.add(post)
     }
-    const lintel = new THREE.Mesh(new THREE.BoxGeometry(11.5, 0.22, 0.22), iron)
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(11.5, 0.22, 0.22), warm)
     lintel.position.set(0, 8.9, PITCH * 0.6)
     group.add(lintel)
-    const finial = new THREE.Mesh(new THREE.ConeGeometry(0.22, 1.4, 8), iron)
+    const finial = new THREE.Mesh(new THREE.ConeGeometry(0.22, 1.4, 8), warm)
     finial.position.set(0, 7.4, -span * 0.42 - CROSS_RADIUS * 0)
     finial.position.y = CROSS_RADIUS + 1.4
     group.add(finial)
@@ -124,12 +135,12 @@ export default function AsciiBackdrop({ recede = false }: Props) {
       [-12.5, -9, 0.06],
       [10.5, -2, 0.05],
     ] as const) {
-      const stem = new THREE.Mesh(trunk, iron)
+      const stem = new THREE.Mesh(trunk, faint)
       stem.position.set(x, 3.75, z)
       stem.rotation.z = lean
       group.add(stem)
       for (let f = 0; f < 7; f += 1) {
-        const leaf = new THREE.Mesh(frond, iron)
+        const leaf = new THREE.Mesh(frond, bloom)
         const angle = (f / 7) * Math.PI * 2
         leaf.position.set(x + Math.cos(angle) * 1.3, 8.2, z + Math.sin(angle) * 1.3)
         leaf.rotation.set(Math.cos(angle) * 0.9, -angle, Math.sin(angle) * 0.9 + 0.5)
@@ -151,10 +162,13 @@ export default function AsciiBackdrop({ recede = false }: Props) {
       // empty black sky fills the whole grid with '@'. Inverted, the black
       // clear colour becomes blank paper and only the lit wireframe is drawn.
       invert: true,
-      color: false,
-      resolution: narrow ? 0.14 : 0.17,
+      // Each character takes the colour of what it stands for.
+      color: true,
+      // The drawing is rendered once, so it can afford a far finer grid than
+      // anything animated could: the whole cost is paid at mount.
+      resolution: window.innerWidth < 768 ? 0.18 : 0.26,
     })
-    effect.domElement.style.color = '#44683d'
+    effect.domElement.style.color = '#44683d' // fallback if colour is ever off
     effect.domElement.style.backgroundColor = 'transparent'
     effect.domElement.style.pointerEvents = 'none'
 
@@ -167,48 +181,27 @@ export default function AsciiBackdrop({ recede = false }: Props) {
     }
 
     host.appendChild(effect.domElement)
-    resize()
 
-    let frame = 0
-    let last = 0
-    let running = true
-
-    const draw = (time: number) => {
-      if (!running) return
-      frame = requestAnimationFrame(draw)
-      if (time - last < FRAME_INTERVAL) return
-      last = time
-      if (!reducedMotion) {
-        // A slow drift along the lawn, a few metres at most.
-        const t = time * 0.00005
-        camera.position.x = -21 + Math.sin(t) * 2.2
-        camera.position.y = 10.5 + Math.sin(t * 0.8) * 0.5
-        camera.lookAt(-4.5, 4.5, -12)
-      }
+    // The drawing is a still: rendered once here, and again only when the
+    // window changes size and the old one no longer fits. Nothing animates,
+    // so there is no frame loop, no visibility handling, and no cost at all
+    // once the page has settled.
+    const draw = () => {
+      resize()
       effect.render(scene, camera)
     }
+    draw()
 
-    effect.render(scene, camera)
-    if (!reducedMotion) frame = requestAnimationFrame(draw)
-
-    const onVisibility = () => {
-      if (document.hidden) {
-        running = false
-        cancelAnimationFrame(frame)
-      } else if (!reducedMotion) {
-        running = true
-        frame = requestAnimationFrame(draw)
-      }
+    let resizeTimer = 0
+    const onResize = () => {
+      window.clearTimeout(resizeTimer)
+      resizeTimer = window.setTimeout(draw, 180)
     }
-
-    window.addEventListener('resize', resize)
-    document.addEventListener('visibilitychange', onVisibility)
+    window.addEventListener('resize', onResize)
 
     return () => {
-      running = false
-      cancelAnimationFrame(frame)
-      window.removeEventListener('resize', resize)
-      document.removeEventListener('visibilitychange', onVisibility)
+      window.clearTimeout(resizeTimer)
+      window.removeEventListener('resize', onResize)
       host.removeChild(effect.domElement)
       renderer.dispose()
       scene.traverse((object) => {
@@ -216,6 +209,8 @@ export default function AsciiBackdrop({ recede = false }: Props) {
       })
       iron.dispose()
       faint.dispose()
+      warm.dispose()
+      bloom.dispose()
     }
   }, [])
 
@@ -223,15 +218,29 @@ export default function AsciiBackdrop({ recede = false }: Props) {
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-canvas">
       <div
         ref={hostRef}
-        className={`absolute inset-0 transition-opacity duration-700 ${
-          recede ? 'opacity-[0.22]' : 'opacity-[0.8]'
-        } [mask-image:linear-gradient(104deg,transparent_0%,rgba(0,0,0,0.18)_30%,rgba(0,0,0,0.75)_52%,#000_72%)] [&>div]:absolute [&>div]:inset-0 [&_table]:absolute [&_table]:left-0 [&_table]:top-0 [&_table]:border-0 [&_td]:p-0`}
+        className={[
+          'absolute inset-0 transition-opacity duration-700',
+          // On a phone the drawing sits behind the column of text rather than
+          // beside it, so it drops right back and fades from the top, where
+          // the reading happens, instead of from the left.
+          recede ? 'opacity-[0.22]' : narrow ? 'opacity-[0.3]' : 'opacity-[0.9]',
+          narrow
+            ? '[mask-image:linear-gradient(180deg,transparent_0%,rgba(0,0,0,0.22)_40%,rgba(0,0,0,0.8)_80%,#000_100%)]'
+            : '[mask-image:linear-gradient(104deg,transparent_0%,rgba(0,0,0,0.18)_30%,rgba(0,0,0,0.75)_52%,#000_72%)]',
+          '[&>div]:absolute [&>div]:inset-0 [&_table]:absolute [&_table]:left-0 [&_table]:top-0 [&_table]:border-0 [&_td]:p-0',
+        ].join(' ')}
       />
 
       {/* Warm light from the left, a wash of jacaranda at the right edge, and
           paper poured over the column where the text sits. */}
       <div className="absolute inset-0 bg-[radial-gradient(820px_560px_at_88%_8%,rgba(178,84,58,0.10),transparent_62%),radial-gradient(760px_600px_at_72%_94%,rgba(125,106,168,0.13),transparent_60%)]" />
-      <div className="absolute inset-0 bg-[linear-gradient(104deg,rgba(246,242,231,0.86)_0%,rgba(246,242,231,0.55)_38%,rgba(246,242,231,0.12)_66%,rgba(246,242,231,0)_100%)]" />
+      <div
+        className={
+          narrow
+            ? 'absolute inset-0 bg-[linear-gradient(180deg,rgba(246,242,231,0.93)_0%,rgba(246,242,231,0.72)_45%,rgba(246,242,231,0.3)_100%)]'
+            : 'absolute inset-0 bg-[linear-gradient(104deg,rgba(246,242,231,0.86)_0%,rgba(246,242,231,0.55)_38%,rgba(246,242,231,0.12)_66%,rgba(246,242,231,0)_100%)]'
+        }
+      />
     </div>
   )
 }
