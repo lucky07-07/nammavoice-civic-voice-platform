@@ -311,7 +311,9 @@ export default function CitizenVoiceApp({ capabilities }: Props) {
             onStart={beginListening}
             onStop={stopListening}
           />
-          <div className="min-w-0 flex-1">
+          {/* On a phone this drops under the microphone rather than being
+              squeezed into a four-word column beside it. */}
+          <div className="min-w-0 flex-1 basis-full sm:basis-auto">
             <p className="text-sm text-ink-muted">
               {listening
                 ? 'Listening. Press again when you are done.'
@@ -494,6 +496,7 @@ function MicButton({
   onStop: () => void
 }) {
   const [tick, setTick] = useState(0)
+  const [seconds, setSeconds] = useState(0)
 
   // The waveform keeps its own slow clock, so it still moves at a steady
   // level, and stops completely when nothing is being recorded.
@@ -503,8 +506,26 @@ function MicButton({
     return () => window.clearInterval(timer)
   }, [listening, busy])
 
+  // How long you have been talking. People stop guessing once they can see it.
+  useEffect(() => {
+    if (!listening) {
+      setSeconds(0)
+      return undefined
+    }
+    const started = Date.now()
+    const timer = window.setInterval(() => setSeconds(Math.floor((Date.now() - started) / 1000)), 250)
+    return () => window.clearInterval(timer)
+  }, [listening])
+
   return (
     <div className="flex items-center gap-4">
+      <span className="relative grid place-items-center">
+        {listening && (
+          <span
+            aria-hidden="true"
+            className="absolute h-[74px] w-[74px] rounded-full bg-leaf-300/25 animate-pulsering motion-reduce:hidden"
+          />
+        )}
       <button
         type="button"
         onClick={listening ? onStop : onStart}
@@ -519,15 +540,27 @@ function MicButton({
         {/* A disc while idle, a square while recording: press to stop. */}
         <span className={`block ${listening ? 'h-4 w-4 bg-canvas' : 'h-4 w-4 rounded-full bg-current'}`} />
       </button>
+      </span>
 
-      <pre
-        aria-hidden="true"
-        className={`m-0 select-none overflow-hidden whitespace-pre font-mono text-xs leading-none tracking-tighter transition-colors ${
-          listening ? 'text-leaf-200' : busy ? 'text-ink-muted' : 'text-ink/15'
-        }`}
-      >
-        {listening ? asciiMeter(Math.max(level, 0.08), 24, tick) : busy ? asciiMeter(0.2, 24, tick) : asciiMeter(0, 24, 0)}
-      </pre>
+      <div className="flex min-w-0 flex-col gap-1">
+        <pre
+          aria-hidden="true"
+          className={`m-0 select-none overflow-hidden whitespace-pre font-mono text-xs leading-none tracking-tighter transition-colors ${
+            listening ? 'text-leaf-200' : busy ? 'text-ink-muted' : 'text-ink/15'
+          }`}
+        >
+          {listening
+            ? asciiMeter(Math.max(level, 0.08), 24, tick)
+            : busy
+              ? asciiMeter(0.2, 24, tick)
+              : asciiMeter(0, 24, 0)}
+        </pre>
+        {listening && (
+          <span className="font-mono text-[11px] text-leaf-200" role="timer">
+            {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')} · recording
+          </span>
+        )}
+      </div>
     </div>
   )
 }
