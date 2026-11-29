@@ -201,6 +201,7 @@ export default function AdminDashboard({ capabilities }: Props) {
               : null
           }
           height="460px"
+          interactive
         />
 
         <div>
@@ -427,6 +428,7 @@ function Attention({
  * moving parts, and no charting library for three numbers.
  */
 function CategoryDonut({ stats }: { stats: DashboardStats }) {
+  const [hovered, setHovered] = useState<Category | null>(null)
   const categories = Object.keys(CATEGORY_LABEL) as Category[]
   const total = categories.reduce((sum, category) => sum + (stats.by_category[category] ?? 0), 0)
   const RADIUS = 52
@@ -462,7 +464,13 @@ function CategoryDonut({ stats }: { stats: DashboardStats }) {
                 r={RADIUS}
                 fill="none"
                 stroke={CATEGORY_COLOR[segment.category]}
-                strokeWidth="14"
+                // The hovered arc thickens and the rest step back, so the
+                // pointer answers "which slice is that?" without a tooltip.
+                strokeWidth={hovered === segment.category ? 19 : 14}
+                opacity={hovered && hovered !== segment.category ? 0.35 : 1}
+                style={{ transition: 'stroke-width 160ms ease, opacity 160ms ease', cursor: 'var(--cursor-ring)' }}
+                onMouseEnter={() => setHovered(segment.category)}
+                onMouseLeave={() => setHovered(null)}
                 // Each segment is one dash of its own length, pushed around
                 // the ring by everything before it.
                 strokeDasharray={`${segment.dash} ${CIRCUMFERENCE - segment.dash}`}
@@ -472,16 +480,23 @@ function CategoryDonut({ stats }: { stats: DashboardStats }) {
             ),
           )}
           <text x="70" y="68" textAnchor="middle" className="fill-ink" style={{ fontSize: 26, fontWeight: 300 }}>
-            {total}
+            {hovered ? (stats.by_category[hovered] ?? 0) : total}
           </text>
           <text x="70" y="84" textAnchor="middle" className="fill-ink-faint" style={{ fontSize: 9, letterSpacing: 1.6 }}>
-            TICKETS
+            {hovered ? CATEGORY_LABEL[hovered].split(' ')[0]?.toUpperCase() : 'TICKETS'}
           </text>
         </svg>
 
         <ul className="min-w-0 space-y-2 text-sm">
           {segments.map((segment) => (
-            <li key={segment.category} className="flex items-baseline gap-2.5">
+            <li
+              key={segment.category}
+              onMouseEnter={() => setHovered(segment.category)}
+              onMouseLeave={() => setHovered(null)}
+              className={`flex items-baseline gap-2.5 transition-opacity ${
+                hovered && hovered !== segment.category ? 'opacity-45' : ''
+              }`}
+            >
               <span
                 className="h-2 w-2 shrink-0 translate-y-[-1px]"
                 style={{ background: CATEGORY_COLOR[segment.category] }}
@@ -503,7 +518,9 @@ function CategoryDonut({ stats }: { stats: DashboardStats }) {
 
 /** Reports per month, resolved stacked under still-open. */
 function VolumeChart({ points }: { points: VolumePoint[] }) {
+  const [hovered, setHovered] = useState<string | null>(null)
   if (points.length === 0) return null
+  const reading = points.find((point) => point.month === hovered)
 
   const max = Math.max(1, ...points.map((point) => point.total))
   const HEIGHT = 128
@@ -516,7 +533,9 @@ function VolumeChart({ points }: { points: VolumePoint[] }) {
       <div className="flex items-baseline justify-between gap-4">
         <p className="label">report volume</p>
         <p className="text-xs text-ink-faint">
-          last {points.length} months · peak {max}
+          {reading
+            ? `${reading.label}: ${reading.total} reported · ${reading.resolved} resolved · ${reading.open} open`
+            : `last ${points.length} months · peak ${max}`}
         </p>
       </div>
 
@@ -536,8 +555,17 @@ function VolumeChart({ points }: { points: VolumePoint[] }) {
           const totalHeight = (point.total / max) * (HEIGHT - 6)
           const resolvedHeight = (point.resolved / max) * (HEIGHT - 6)
           const openHeight = totalHeight - resolvedHeight
+          const dim = hovered !== null && hovered !== point.month
           return (
-            <g key={point.month}>
+            <g
+              key={point.month}
+              onMouseEnter={() => setHovered(point.month)}
+              onMouseLeave={() => setHovered(null)}
+              opacity={dim ? 0.4 : 1}
+              style={{ transition: 'opacity 160ms ease', cursor: 'var(--cursor-ring)' }}
+            >
+              {/* A full-height hit area, so a short bar is still easy to hit. */}
+              <rect x={x - GAP / 2} y={0} width={BAR + GAP} height={HEIGHT} fill="transparent" />
               {point.total === 0 ? (
                 <line
                   x1={x}
