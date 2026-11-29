@@ -224,13 +224,13 @@ def report_volume(
 
 
 @router.get("/media/{media_id}", response_class=Response)
-def get_media(media_id: str, db: Annotated[Session, Depends(get_db)]) -> FileResponse:
+async def get_media(media_id: str, db: Annotated[Session, Depends(get_db)]) -> Response:
     """Serve the bytes of one attachment."""
     asset = db.get(MediaAsset, media_id)
     if asset is None:
         raise HTTPException(status_code=404, detail=f"No media with id {media_id}")
     try:
-        payload = media.read(
+        payload = await media.read(
             storage=asset.storage,
             stored_name=asset.stored_name,
             remote_pathname=asset.remote_pathname,
@@ -276,7 +276,7 @@ async def attach_media(
 
     payload = await file.read()
     try:
-        stored = media.store(payload, content_type=file.content_type or "")
+        stored = await media.store(payload, content_type=file.content_type or "")
     except media.MediaRejected as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 

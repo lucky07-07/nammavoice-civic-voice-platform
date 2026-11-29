@@ -112,8 +112,13 @@ def classify(content_type: str) -> tuple[str, str]:
     )
 
 
-def store(data: bytes, *, content_type: str) -> StoredMedia:
-    """Validate and write an upload, reading EXIF GPS when it is a JPEG."""
+async def store(data: bytes, *, content_type: str) -> StoredMedia:
+    """Validate and write an upload, reading EXIF GPS when it is a JPEG.
+
+    Async because the Vercel Blob SDK is: every one of its calls is a
+    coroutine, and awaiting them is the whole point -- an un-awaited put
+    uploads nothing while still looking like it succeeded.
+    """
     if not data:
         raise MediaRejected("The file was empty.")
 
@@ -142,7 +147,7 @@ def store(data: bytes, *, content_type: str) -> StoredMedia:
             # Private, not public. These are photographs a citizen took of
             # their street, so they are read back through this service rather
             # than left on a URL anyone who guesses it can fetch.
-            result = blob.put_blob(
+            result = await blob.put_blob(
                 f"{BLOB_PREFIX}/{stored_name}",
                 data,
                 access="private",
@@ -171,7 +176,7 @@ def store(data: bytes, *, content_type: str) -> StoredMedia:
     )
 
 
-def read(*, storage: str, stored_name: str, remote_pathname: str | None) -> bytes | None:
+async def read(*, storage: str, stored_name: str, remote_pathname: str | None) -> bytes | None:
     """Fetch the bytes back, from wherever they were put.
 
     Returns None when the file is simply not there any more, which is the
@@ -180,14 +185,8 @@ def read(*, storage: str, stored_name: str, remote_pathname: str | None) -> byte
     if storage == "blob" and remote_pathname:
         from vercel import blob
 
-        result = blob.get_blob(remote_pathname, access="private")
-        for attribute in ("body", "data", "content", "bytes"):
-            payload = getattr(result, attribute, None)
-            if isinstance(payload, (bytes, bytearray)):
-                return bytes(payload)
-        if hasattr(result, "read"):
-            return bytes(result.read())
-        raise MediaRejected("The storage service returned an unreadable response.")
+        result = await blob.get_blob(remote_pathname, access="private")
+        return bytes(result.body)
 
     path = path_for(stored_name)
     return path.read_bytes() if path.exists() else None
@@ -202,12 +201,12 @@ def path_for(stored_name: str) -> Path:
     return candidate
 
 
-def delete(*, storage: str, stored_name: str, remote_pathname: str | None) -> None:
+async def delete(*, storage: str, stored_name: str, remote_pathname: str | None) -> None:
     if storage == "blob" and remote_pathname:
         try:
             from vercel import blob
 
-            blob.delete_blob(remote_pathname)
+            await blob.delete_blob(remote_pathname)
         except Exception as exc:  # pragma: no cover - best effort cleanup
             logger.warning("Blob delete failed: %s", type(exc).__name__)
         return

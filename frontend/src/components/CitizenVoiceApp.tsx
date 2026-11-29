@@ -338,8 +338,10 @@ export default function CitizenVoiceApp({ capabilities }: Props) {
                 type="button"
                 onClick={() => setLanguage(code)}
                 disabled={listening || flow === 'transcribing'}
-                className={`transition disabled:opacity-40 ${
-                  language === code ? 'text-leaf-200' : 'text-ink-faint hover:text-ink-muted'
+                className={`-mx-1 rounded-[2px] px-1.5 py-0.5 transition-colors duration-150 disabled:pointer-events-none disabled:opacity-40 ${
+                  language === code
+                    ? 'bg-leaf-700/45 font-medium text-leaf-400'
+                    : 'text-ink-faint hover:bg-leaf-700/30 hover:text-ink'
                 }`}
               >
                 {LANGUAGE_LABEL[code]}
@@ -428,7 +430,7 @@ export default function CitizenVoiceApp({ capabilities }: Props) {
                 setLanguage(sample.language)
                 void sendTranscript(sample.text, null, sample.language)
               }}
-              className="text-ink-muted underline-offset-[5px] transition hover:text-leaf-200 hover:underline disabled:opacity-40"
+              className="-mx-1 rounded-[2px] px-1 py-0.5 text-ink-muted underline-offset-[5px] transition-colors duration-150 hover:bg-leaf-700/30 hover:text-leaf-300 hover:underline disabled:pointer-events-none disabled:opacity-40"
             >
               {LANGUAGE_LABEL[sample.language]}
             </button>
