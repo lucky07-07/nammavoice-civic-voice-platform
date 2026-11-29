@@ -5,14 +5,15 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
+from fastapi.responses import FileResponse
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from ..config import SUBMISSION_CHANNEL, VERIFIED_STATUSES
 from ..database import get_db
 from ..mcp_server import create_civic_complaint
-from ..models import Complaint, ComplaintCluster
+from ..models import Complaint, ComplaintCluster, MediaAsset
 from ..schemas import (
     Category,
     ClusterDetail,
@@ -23,9 +24,11 @@ from ..schemas import (
     ComplaintStatusUpdate,
     DashboardStats,
     Department,
+    MediaRead,
     Status,
+    VolumePoint,
 )
-from ..services import clustering
+from ..services import clustering, media
 
 router = APIRouter(prefix="/complaints", tags=["complaints"])
 clusters_router = APIRouter(prefix="/clusters", tags=["duplicate clusters"])
@@ -34,6 +37,11 @@ clusters_router = APIRouter(prefix="/clusters", tags=["duplicate clusters"])
 # backwards, because a citizen who was told "resolved" must not later be shown
 # "under_review" with no explanation.
 STATUS_ORDER = {name: index for index, name in enumerate(VERIFIED_STATUSES)}
+
+MONTH_LABELS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+# Enough to show a problem from two angles; not an album.
+MAX_ATTACHMENTS = 4
 
 
 def _get_complaint(db: Session, complaint_id: str) -> Complaint:
@@ -168,6 +176,117 @@ def dashboard_stats(db: Annotated[Session, Depends(get_db)]) -> DashboardStats:
         resolution_rate=round(resolved / total, 3) if total else 0.0,
         submission_channel=SUBMISSION_CHANNEL,
     )
+
+
+@router.get("/stats/volume", response_model=list[VolumePoint])
+def report_volume(
+    db: Annotated[Session, Depends(get_db)],
+    months: Annotated[int, Query(ge=1, le=24)] = 8,
+) -> list[VolumePoint]:
+    """Reports per month for the last ``months`` months, newest last.
+
+    Grouped in Python rather than SQL so the shape is identical on SQLite and
+    PostgreSQL, and so months with no reports still appear: a gap in the bar
+    chart is information, an absent bar is a mystery.
+    """
+    now = datetime.now(timezone.utc)
+    buckets: dict[str, dict[str, int]] = {}
+    labels: dict[str, str] = {}
+    year, month = now.year, now.month
+    for _ in range(months):
+        key = f"{year:04d}-{month:02d}"
+        buckets[key] = {"total": 0, "resolved": 0}
+        labels[key] = MONTH_LABELS[month - 1]
+        month -= 1
+        if month == 0:
+            month, year = 12, year - 1
+
+    oldest = min(buckets)
+    for complaint in db.query(Complaint).all():
+        created = complaint.created_at
+        key = f"{created.year:04d}-{created.month:02d}"
+        if key < oldest or key not in buckets:
+            continue
+        buckets[key]["total"] += 1
+        if complaint.status == "resolved":
+            buckets[key]["resolved"] += 1
+
+    return [
+        VolumePoint(
+            month=key,
+            label=labels[key],
+            total=counts["total"],
+            resolved=counts["resolved"],
+            open=counts["total"] - counts["resolved"],
+        )
+        for key, counts in sorted(buckets.items())
+    ]
+
+
+@router.get("/media/{media_id}", response_class=FileResponse)
+def get_media(media_id: str, db: Annotated[Session, Depends(get_db)]) -> FileResponse:
+    """Serve the bytes of one attachment."""
+    asset = db.get(MediaAsset, media_id)
+    if asset is None:
+        raise HTTPException(status_code=404, detail=f"No media with id {media_id}")
+    try:
+        path = media.path_for(asset.stored_name)
+    except media.MediaRejected as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if not path.exists():
+        # Storage is per-instance on serverless runtimes, so this is expected
+        # there rather than a bug, and the message says so.
+        raise HTTPException(
+            status_code=410,
+            detail=(
+                "The file is no longer on this instance. Attachments need "
+                "durable storage to survive a restart."
+            ),
+        )
+    return FileResponse(path, media_type=asset.content_type)
+
+
+@router.post("/{complaint_id}/media", response_model=MediaRead, status_code=201)
+async def attach_media(
+    complaint_id: str,
+    db: Annotated[Session, Depends(get_db)],
+    file: Annotated[UploadFile, File(description="A photo or short video of the problem")],
+) -> MediaAsset:
+    """Attach a photo or video to an existing ticket.
+
+    Any GPS tags in the file are recorded against the attachment, never
+    written onto the ticket: where a camera stood is evidence, not a location
+    the citizen stated.
+    """
+    complaint = _get_complaint(db, complaint_id)
+    if len(complaint.media) >= MAX_ATTACHMENTS:
+        raise HTTPException(
+            status_code=409,
+            detail=f"A ticket can carry at most {MAX_ATTACHMENTS} attachments.",
+        )
+
+    payload = await file.read()
+    try:
+        stored = media.store(payload, content_type=file.content_type or "")
+    except media.MediaRejected as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    asset = MediaAsset(
+        complaint_id=complaint.id,
+        kind=stored.kind,
+        content_type=stored.content_type,
+        byte_size=stored.byte_size,
+        original_filename=file.filename,
+        stored_name=stored.stored_name,
+        exif_latitude=stored.exif_latitude,
+        exif_longitude=stored.exif_longitude,
+        captured_at=stored.captured_at,
+    )
+    db.add(asset)
+    complaint.updated_at = datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(asset)
+    return asset
 
 
 @router.get("/ticket/{ticket_id}", response_model=ComplaintRead)
