@@ -155,6 +155,81 @@ SEED_ROWS: list[dict] = [
     },
 ]
 
+SEED_ROWS += [
+    {
+        "ticket_suffix": "0007",
+        "category": "streetlight_failure",
+        "severity": "medium",
+        "language": "en",
+        "is_code_mixed": False,
+        "raw_transcript": "The street light outside the Basavanagudi Bull Temple gate has been out for a week.",
+        "summary_en": (
+            "Streetlight failure reported at: outside the Basavanagudi Bull Temple "
+            "gate. Citizen reports a week without light."
+        ),
+        "location_text": "outside the Basavanagudi Bull Temple gate",
+        "ward": "Basavanagudi",
+        "latitude": 12.94305,
+        "longitude": 77.56724,
+        "status": "resolved",
+        "age_hours": 740,
+    },
+    {
+        "ticket_suffix": "0008",
+        "category": "pothole_road_damage",
+        "severity": "medium",
+        "language": "hi",
+        "is_code_mixed": True,
+        "raw_transcript": "Rajajinagar 1st Block ke main road par gaddha hai, do mahine se.",
+        "summary_en": (
+            "Pothole or road damage reported at: Rajajinagar 1st Block ke main road "
+            "par. Citizen says it has been there for two months."
+        ),
+        "location_text": "Rajajinagar 1st Block ke main road par",
+        "ward": "Rajajinagar",
+        "latitude": 12.99143,
+        "longitude": 77.55217,
+        "status": "resolved",
+        "age_hours": 1450,
+    },
+    {
+        "ticket_suffix": "0009",
+        "category": "garbage_overflow",
+        "severity": "high",
+        "language": "kn",
+        "is_code_mixed": True,
+        "raw_transcript": "Yelahanka New Town ನಲ್ಲಿ market ಹತ್ತಿರ ಕಸ ತುಂಬಾ ಇದೆ, ವಾಸನೆ ಬರುತ್ತಿದೆ.",
+        "summary_en": (
+            "Garbage overflow reported at: Yelahanka New Town ನಲ್ಲಿ market ಹತ್ತಿರ. "
+            "Citizen reports a smell."
+        ),
+        "location_text": "Yelahanka New Town ನಲ್ಲಿ market ಹತ್ತಿರ",
+        "ward": "Yelahanka",
+        "latitude": 13.10073,
+        "longitude": 77.59632,
+        "status": "resolved",
+        "age_hours": 2180,
+    },
+    {
+        "ticket_suffix": "0010",
+        "category": "pothole_road_damage",
+        "severity": "high",
+        "language": "te",
+        "is_code_mixed": True,
+        "raw_transcript": "Electronic City flyover kinda service road meeda gunta chala pedda ga undi.",
+        "summary_en": (
+            "Pothole or road damage reported at: Electronic City flyover kinda "
+            "service road meeda. Citizen says it is very large."
+        ),
+        "location_text": "Electronic City flyover kinda service road meeda",
+        "ward": "Electronic City",
+        "latitude": 12.84521,
+        "longitude": 77.66331,
+        "status": "under_review",
+        "age_hours": 2900,
+    },
+]
+
 STATUS_PATH = (
     "draft_created",
     "submitted_successfully",
@@ -204,13 +279,12 @@ def seed(reset: bool = False) -> dict[str, int]:
             print(f"Database already has {existing} complaints; nothing seeded.")
             return {"complaints": existing, "clusters": clusters, "seeded": 0}
 
-        date_part = now.strftime("%Y%m%d")
         created: list[Complaint] = []
 
         for row in SEED_ROWS:
             created_at = now - timedelta(hours=row["age_hours"])
             complaint = Complaint(
-                ticket_id=f"NV-{date_part}-{row['ticket_suffix']}",
+                ticket_id=f"NV-{created_at.strftime('%Y%m%d')}-{row['ticket_suffix']}",
                 category=row["category"],
                 department=CATEGORY_DEPARTMENT[row["category"]],
                 severity=row["severity"],
