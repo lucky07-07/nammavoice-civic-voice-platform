@@ -14,6 +14,7 @@ import {
   type Complaint,
   type DashboardStats,
   type Status,
+  type VolumePoint,
 } from '../types'
 import MapView from './MapView'
 
@@ -28,6 +29,7 @@ interface Props {
  */
 export default function AdminDashboard({ capabilities }: Props) {
   const [stats, setStats] = useState<DashboardStats | null>(null)
+  const [volume, setVolume] = useState<VolumePoint[]>([])
   const [complaints, setComplaints] = useState<Complaint[]>([])
   const [clusters, setClusters] = useState<Cluster[]>([])
   const [selected, setSelected] = useState<Complaint | null>(null)
@@ -43,7 +45,7 @@ export default function AdminDashboard({ capabilities }: Props) {
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const [statsValue, complaintsValue, clustersValue] = await Promise.all([
+      const [statsValue, complaintsValue, clustersValue, volumeValue] = await Promise.all([
         api.stats(),
         api.complaints({
           category: category || undefined,
@@ -53,8 +55,10 @@ export default function AdminDashboard({ capabilities }: Props) {
           limit: 200,
         }),
         api.clusters(),
+        api.volume(8),
       ])
       setStats(statsValue)
+      setVolume(volumeValue)
       setComplaints(complaintsValue)
       setClusters(clustersValue)
       setError(null)
@@ -109,6 +113,8 @@ export default function AdminDashboard({ capabilities }: Props) {
   return (
     <div className="space-y-14">
       <Figures stats={stats} loading={loading} />
+
+      <Attention complaints={complaints} onOpen={setSelected} />
 
       {error && <p className="text-sm text-clay">{error}</p>}
       {flash && !error && <p className="text-sm text-leaf-200">{flash}</p>}
@@ -256,7 +262,7 @@ export default function AdminDashboard({ capabilities }: Props) {
         />
       )}
 
-      {stats && <Breakdown stats={stats} />}
+      {stats && <Breakdown stats={stats} volume={volume} />}
     </div>
   )
 }
@@ -305,46 +311,286 @@ function Select({
   )
 }
 
-function Breakdown({ stats }: { stats: DashboardStats }) {
+function Breakdown({ stats, volume }: { stats: DashboardStats; volume: VolumePoint[] }) {
   const max = Math.max(1, ...Object.values(stats.by_status))
   return (
-    <section className="grid gap-12 lg:grid-cols-2">
-      <div>
-        <p className="label">by status</p>
-        <ul className="mt-3">
-          {STATUS_ORDER.map((status) => {
-            const count = stats.by_status[status] ?? 0
-            return (
-              <li key={status} className="rule py-2.5">
-                <div className="flex items-baseline justify-between gap-4 text-sm">
-                  <span className="text-ink-muted">{STATUS_LABEL[status]}</span>
-                  <span className="font-mono text-ink">{count}</span>
-                </div>
-                {/* A measured line, not a progress bar: it is a quantity. */}
-                <div className="mt-1.5 h-px bg-leaf-300" style={{ width: `${(count / max) * 100}%` }} />
+    <div className="space-y-12">
+      <section className="grid gap-12 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
+        <CategoryDonut stats={stats} />
+        <VolumeChart points={volume} />
+      </section>
+
+      <section className="grid gap-12 lg:grid-cols-2">
+        <div>
+          <p className="label">by status</p>
+          <ul className="mt-3">
+            {STATUS_ORDER.map((status) => {
+              const count = stats.by_status[status] ?? 0
+              return (
+                <li key={status} className="rule py-2.5">
+                  <div className="flex items-baseline justify-between gap-4 text-sm">
+                    <span className="text-ink-muted">{STATUS_LABEL[status]}</span>
+                    <span className="font-mono text-ink">{count}</span>
+                  </div>
+                  {/* A measured line, not a progress bar: it is a quantity. */}
+                  <div className="mt-1.5 h-px bg-leaf-300" style={{ width: `${(count / max) * 100}%` }} />
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+        <div>
+          <p className="label">by department</p>
+          <ul className="mt-3">
+            {(Object.keys(DEPARTMENT_LABEL) as Array<keyof typeof DEPARTMENT_LABEL>).map((department) => (
+              <li
+                key={department}
+                className="rule flex items-baseline justify-between gap-4 py-2.5 text-sm"
+              >
+                <span className="text-ink-muted">{DEPARTMENT_LABEL[department]}</span>
+                <span className="font-mono text-ink">{stats.by_department[department] ?? 0}</span>
               </li>
-            )
-          })}
-        </ul>
-      </div>
-      <div>
-        <p className="label">by department</p>
-        <ul className="mt-3">
-          {(Object.keys(DEPARTMENT_LABEL) as Array<keyof typeof DEPARTMENT_LABEL>).map((department) => (
-            <li
-              key={department}
-              className="rule flex items-baseline justify-between gap-4 py-2.5 text-sm"
-            >
-              <span className="text-ink-muted">{DEPARTMENT_LABEL[department]}</span>
-              <span className="font-mono text-ink">{stats.by_department[department] ?? 0}</span>
+            ))}
+          </ul>
+          <p className="mt-6 text-xs leading-relaxed text-ink-faint">
+            Every ticket carries {stats.submission_channel}.
+          </p>
+        </div>
+      </section>
+    </div>
+  )
+}
+
+/**
+ * The oldest tickets still waiting, with how long they have waited.
+ *
+ * The ticket list is ordered newest first, which is the wrong end for a
+ * department: this surfaces what has been sitting longest.
+ */
+function Attention({
+  complaints,
+  onOpen,
+}: {
+  complaints: Complaint[]
+  onOpen: (complaint: Complaint) => void
+}) {
+  const waiting = complaints
+    .filter((complaint) => complaint.status !== 'resolved' && complaint.is_duplicate_of == null)
+    .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
+    .slice(0, 4)
+
+  if (waiting.length === 0) return null
+  const now = Date.now()
+
+  return (
+    <section>
+      <p className="label">waiting longest</p>
+      <ul className="mt-3 grid gap-x-10 sm:grid-cols-2">
+        {waiting.map((complaint) => {
+          const hours = Math.max(0, Math.round((now - new Date(complaint.created_at).getTime()) / 3600000))
+          const age = hours < 48 ? `${hours}h` : `${Math.round(hours / 24)}d`
+          return (
+            <li key={complaint.id} className="rule">
+              <button
+                type="button"
+                onClick={() => onOpen(complaint)}
+                className="group flex w-full items-baseline justify-between gap-4 py-3 text-left"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm text-ink group-hover:text-leaf-200">
+                    {CATEGORY_LABEL[complaint.category]}
+                    <span className="text-ink-faint"> · {complaint.ward ?? 'ward not stated'}</span>
+                  </span>
+                  <span className="mt-0.5 block font-mono text-xs text-ink-faint">
+                    {complaint.ticket_id} · {STATUS_LABEL[complaint.status]}
+                  </span>
+                </span>
+                <span
+                  className={`shrink-0 font-mono text-sm ${hours >= 72 ? 'text-clay' : 'text-ink-muted'}`}
+                  title="Time since the citizen reported it"
+                >
+                  {age}
+                </span>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}
+
+/**
+ * Tickets by category, as a ring.
+ *
+ * Drawn with stroke dash offsets on one circle rather than arc paths: fewer
+ * moving parts, and no charting library for three numbers.
+ */
+function CategoryDonut({ stats }: { stats: DashboardStats }) {
+  const categories = Object.keys(CATEGORY_LABEL) as Category[]
+  const total = categories.reduce((sum, category) => sum + (stats.by_category[category] ?? 0), 0)
+  const RADIUS = 52
+  const CIRCUMFERENCE = 2 * Math.PI * RADIUS
+
+  let offset = 0
+  const segments = categories.map((category) => {
+    const value = stats.by_category[category] ?? 0
+    const share = total > 0 ? value / total : 0
+    const segment = {
+      category,
+      value,
+      share,
+      dash: share * CIRCUMFERENCE,
+      offset,
+    }
+    offset += share * CIRCUMFERENCE
+    return segment
+  })
+
+  return (
+    <div>
+      <p className="label">by category</p>
+      <div className="mt-4 flex items-center gap-6">
+        <svg viewBox="0 0 140 140" className="h-[140px] w-[140px] shrink-0" role="img" aria-label="Tickets by category">
+          <circle cx="70" cy="70" r={RADIUS} fill="none" stroke="#d9d1ba" strokeWidth="14" />
+          {segments.map((segment) =>
+            segment.value === 0 ? null : (
+              <circle
+                key={segment.category}
+                cx="70"
+                cy="70"
+                r={RADIUS}
+                fill="none"
+                stroke={CATEGORY_COLOR[segment.category]}
+                strokeWidth="14"
+                // Each segment is one dash of its own length, pushed around
+                // the ring by everything before it.
+                strokeDasharray={`${segment.dash} ${CIRCUMFERENCE - segment.dash}`}
+                strokeDashoffset={-segment.offset}
+                transform="rotate(-90 70 70)"
+              />
+            ),
+          )}
+          <text x="70" y="68" textAnchor="middle" className="fill-ink" style={{ fontSize: 26, fontWeight: 300 }}>
+            {total}
+          </text>
+          <text x="70" y="84" textAnchor="middle" className="fill-ink-faint" style={{ fontSize: 9, letterSpacing: 1.6 }}>
+            TICKETS
+          </text>
+        </svg>
+
+        <ul className="min-w-0 space-y-2 text-sm">
+          {segments.map((segment) => (
+            <li key={segment.category} className="flex items-baseline gap-2.5">
+              <span
+                className="h-2 w-2 shrink-0 translate-y-[-1px]"
+                style={{ background: CATEGORY_COLOR[segment.category] }}
+              />
+              <span className="min-w-0 flex-1 truncate text-ink-muted">
+                {CATEGORY_LABEL[segment.category]}
+              </span>
+              <span className="font-mono text-ink">{segment.value}</span>
+              <span className="w-10 text-right font-mono text-xs text-ink-faint">
+                {Math.round(segment.share * 100)}%
+              </span>
             </li>
           ))}
         </ul>
-        <p className="mt-6 text-xs leading-relaxed text-ink-faint">
-          Every ticket carries {stats.submission_channel}.
+      </div>
+    </div>
+  )
+}
+
+/** Reports per month, resolved stacked under still-open. */
+function VolumeChart({ points }: { points: VolumePoint[] }) {
+  if (points.length === 0) return null
+
+  const max = Math.max(1, ...points.map((point) => point.total))
+  const HEIGHT = 128
+  const BAR = 26
+  const GAP = 14
+  const width = points.length * (BAR + GAP)
+
+  return (
+    <div className="min-w-0">
+      <div className="flex items-baseline justify-between gap-4">
+        <p className="label">report volume</p>
+        <p className="text-xs text-ink-faint">
+          last {points.length} months · peak {max}
         </p>
       </div>
-    </section>
+
+      <svg
+        viewBox={`0 0 ${width} ${HEIGHT + 24}`}
+        className="mt-4 h-[152px] w-full"
+        preserveAspectRatio="xMinYMax meet"
+        role="img"
+        aria-label="Reports per month"
+      >
+        {/* Baseline, and a hairline at the peak so the heights mean something. */}
+        <line x1="0" y1={HEIGHT} x2={width} y2={HEIGHT} stroke="#c6bda3" strokeWidth="1" />
+        <line x1="0" y1="2" x2={width} y2="2" stroke="#d9d1ba" strokeWidth="1" strokeDasharray="2 4" />
+
+        {points.map((point, index) => {
+          const x = index * (BAR + GAP)
+          const totalHeight = (point.total / max) * (HEIGHT - 6)
+          const resolvedHeight = (point.resolved / max) * (HEIGHT - 6)
+          const openHeight = totalHeight - resolvedHeight
+          return (
+            <g key={point.month}>
+              {point.total === 0 ? (
+                <line
+                  x1={x}
+                  y1={HEIGHT - 1}
+                  x2={x + BAR}
+                  y2={HEIGHT - 1}
+                  stroke="#c6bda3"
+                  strokeWidth="2"
+                />
+              ) : (
+                <>
+                  <rect x={x} y={HEIGHT - resolvedHeight} width={BAR} height={resolvedHeight} fill="#44683d" />
+                  <rect
+                    x={x}
+                    y={HEIGHT - totalHeight}
+                    width={BAR}
+                    height={Math.max(0, openHeight)}
+                    fill="#b2543a"
+                  />
+                  <text
+                    x={x + BAR / 2}
+                    y={HEIGHT - totalHeight - 4}
+                    textAnchor="middle"
+                    className="fill-ink-faint"
+                    style={{ fontSize: 9 }}
+                  >
+                    {point.total}
+                  </text>
+                </>
+              )}
+              <text
+                x={x + BAR / 2}
+                y={HEIGHT + 15}
+                textAnchor="middle"
+                className="fill-ink-faint"
+                style={{ fontSize: 9, letterSpacing: 0.6 }}
+              >
+                {point.label}
+              </text>
+            </g>
+          )
+        })}
+      </svg>
+
+      <p className="mt-2 flex items-center gap-5 text-xs text-ink-faint">
+        <span className="flex items-center gap-2">
+          <span className="h-2 w-2" style={{ background: '#b2543a' }} /> still open
+        </span>
+        <span className="flex items-center gap-2">
+          <span className="h-2 w-2" style={{ background: '#44683d' }} /> resolved
+        </span>
+      </p>
+    </div>
   )
 }
 
