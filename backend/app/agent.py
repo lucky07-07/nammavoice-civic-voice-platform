@@ -277,7 +277,11 @@ def guess_severity(transcript: str) -> str:
 _ADDRESS_HINTS = re.compile(
     r"\b(block|cross|main|road|layout|sector|phase|stage|nagar|pura|palya|"
     r"circle|junction|signal|market|complex|bus\s*stop|temple|park|school|"
-    r"hospital|metro|station|street|colony|extension|\d+(st|nd|rd|th)?)\b",
+    r"hospital|metro|station|street|colony|extension|\d+(st|nd|rd|th)?)\b"
+    # Indic transcripts may put recognisable landmarks entirely in native script.
+    r"|ಕಾಂಪ್ಲೆಕ್ಸ್|ನಿಲ್ದಾಣ|ಮಾರುಕಟ್ಟೆ|ಆಸ್ಪತ್ರೆ|ದೇವಸ್ಥಾನ|ಬಡಾವಣೆ|ಜಂಕ್ಷನ್"
+    r"|కాంప్లెక్స్|బస్టాండ్|మార్కెట్|ఆసుపత్రి|దేవాలయం|జంక్షన్"
+    r"|कॉम्प्लेक्स|बस स्टॉप|बाज़ार|बाजार|अस्पताल|मंदिर|चौराहा",
     re.IGNORECASE,
 )
 _PROPER_NOUN = re.compile(r"\b[A-Z][a-z]{2,}")

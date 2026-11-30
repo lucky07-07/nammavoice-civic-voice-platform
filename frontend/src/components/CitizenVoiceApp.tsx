@@ -9,6 +9,7 @@ import {
   playBase64Audio,
   speakWithBrowser,
   startRecording,
+  toSpeechWav,
   startWebSpeech,
   webSpeechSupported,
   type RecordingHandle,
@@ -235,10 +236,10 @@ export default function CitizenVoiceApp({ capabilities }: Props) {
         setFlow('idle')
         return
       }
-      const result = await api.transcribe(audio, language)
+      const result = await api.transcribe(await toSpeechWav(audio), language)
       await sendTranscript(result.transcript, result.provider)
     } catch (transcribeError) {
-      const message = transcribeError instanceof ApiError ? transcribeError.message : 'Transcription failed.'
+      const message = transcribeError instanceof Error ? transcribeError.message : 'Transcription failed.'
       setError(`${message} You can type it instead.`)
       setFlow('idle')
     }

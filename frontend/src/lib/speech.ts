@@ -39,7 +39,7 @@ function pickMimeType(): string {
 }
 
 export function micSupported(): boolean {
-  return typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined'
+  return typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined' && typeof OfflineAudioContext !== 'undefined'
 }
 
 export async function startRecording(): Promise<RecordingHandle> {
@@ -80,6 +80,47 @@ export async function startRecording(): Promise<RecordingHandle> {
   }
 }
 
+// Bodhan accepts PCM WAV, while Chromium normally records Opus in WebM.
+export async function toSpeechWav(recording: Blob): Promise<Blob> {
+  const sampleRate = 16_000
+  const decoder = new OfflineAudioContext(1, 1, sampleRate)
+  let audio: AudioBuffer
+  try {
+    audio = await decoder.decodeAudioData(await recording.arrayBuffer())
+  } catch {
+    throw new Error('This browser could not read the recording.')
+  }
+  if (audio.duration > 30) {
+    throw new Error('The speech service accepts up to 30 seconds. Try a shorter recording.')
+  }
+
+  const channels = Array.from({ length: audio.numberOfChannels }, (_, index) => audio.getChannelData(index))
+  const dataBytes = audio.length * 2
+  const wav = new DataView(new ArrayBuffer(44 + dataBytes))
+  const writeTag = (offset: number, tag: string) => {
+    for (let i = 0; i < tag.length; i++) wav.setUint8(offset + i, tag.charCodeAt(i))
+  }
+  writeTag(0, 'RIFF')
+  wav.setUint32(4, 36 + dataBytes, true)
+  writeTag(8, 'WAVE')
+  writeTag(12, 'fmt ')
+  wav.setUint32(16, 16, true)
+  wav.setUint16(20, 1, true) // Linear PCM
+  wav.setUint16(22, 1, true) // Mono
+  wav.setUint32(24, sampleRate, true)
+  wav.setUint32(28, sampleRate * 2, true)
+  wav.setUint16(32, 2, true)
+  wav.setUint16(34, 16, true)
+  writeTag(36, 'data')
+  wav.setUint32(40, dataBytes, true)
+
+  for (let i = 0; i < audio.length; i++) {
+    const average = channels.reduce((sum, channel) => sum + channel[i], 0) / channels.length
+    const sample = Math.max(-1, Math.min(1, average))
+    wav.setInt16(44 + i * 2, sample < 0 ? sample * 32768 : sample * 32767, true)
+  }
+  return new Blob([wav.buffer], { type: 'audio/wav' })
+}
 /** Live input level, 0 to 1, for the waveform ring while recording. */
 export function createLevelMeter(stream: MediaStream): { level: () => number; close: () => void } {
   const AudioCtor: typeof AudioContext | undefined =

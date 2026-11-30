@@ -43,3 +43,10 @@ media/
 # Local tooling
 .claude/
 .vercel/
+
+# Local submission renders and scratch data
+/submission/.work/
+/submission/nammavoice-demo.mp4
+/submission/nammavoice-thumbnail.png
+/submission/nammavoice-pitch-deck.pdf
+/submission/nammavoice-pitch-deck.pptx

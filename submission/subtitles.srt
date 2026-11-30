@@ -1,0 +1,127 @@
+1
+00:00:01,000 --> 00:00:07,051
+A pothole on your way to work. A streetlight
+that goes dark.
+
+2
+00:00:08,300 --> 00:00:15,887
+You know where it is. A form still asks you to
+find the right words and the right department.
+
+3
+00:00:16,200 --> 00:00:21,843
+In Bengaluru, people move between languages
+in a single sentence.
+
+4
+00:00:22,600 --> 00:00:26,179
+A reporting tool should listen the same way.
+
+5
+00:00:26,700 --> 00:00:31,551
+This is NammaVoice. A city that listens.
+
+6
+00:00:32,000 --> 00:00:38,675
+Speak in Kannada, Telugu, Hindi, English, or
+the mix you use every day.
+
+7
+00:00:39,180 --> 00:00:42,327
+Here is a Kannada demo sample.
+
+8
+00:00:42,450 --> 00:00:47,170
+[In Kannada] There is a large pothole on the
+road near Indiranagar BDA Complex.
+
+9
+00:00:49,700 --> 00:00:55,919
+In this capture, Bodhan Indic Transcribe
+turns the Kannada audio into text.
+
+10
+00:00:58,480 --> 00:01:06,379
+NammaVoice recognizes a pothole, keeps the place
+as spoken, and routes it to road infrastructure.
+
+11
+00:01:07,400 --> 00:01:13,595
+The app creates a civic ticket. The number
+lets you check it again.
+
+12
+00:01:15,350 --> 00:01:22,738
+What if two people report the same pothole?
+NammaVoice looks for reports in the same category
+
+13
+00:01:22,738 --> 00:01:24,425
+within thirty metres.
+
+14
+00:01:24,800 --> 00:01:31,139
+These seeded Whitefield reports form a
+duplicate group in the actual Civic Desk.
+
+15
+00:01:32,400 --> 00:01:39,339
+A person can confirm the match. Every
+citizen keeps their own ticket number.
+
+16
+00:01:40,900 --> 00:01:48,299
+Enter that number in Voice Tracker for the
+current status. Where available, a browser voice
+
+17
+00:01:48,299 --> 00:01:49,615
+can read it out.
+
+18
+00:01:52,800 --> 00:02:00,609
+The Civic Desk brings tickets, filters, and
+located reports together. Administrative updates
+
+19
+00:02:00,609 --> 00:02:03,699
+run through a simulated demo bridge.
+
+20
+00:02:05,720 --> 00:02:12,875
+When cloud speech is unavailable, NammaVoice
+offers browser speech where supported, plus text
+
+21
+00:02:12,875 --> 00:02:14,819
+input and written status.
+
+22
+00:02:15,000 --> 00:02:21,495
+When Gemma is unavailable, a rules-based
+classifier can still create a supported report.
+
+23
+00:02:21,680 --> 00:02:25,388
+The same civic tools read and write tickets
+through the API.
+
+24
+00:02:25,500 --> 00:02:31,287
+For residents, a simple way to report a
+problem and see where it stands.
+
+25
+00:02:32,800 --> 00:02:38,395
+For local civic teams, fewer overlapping
+reports to check by hand.
+
+26
+00:02:38,580 --> 00:02:44,871
+We would start with resident associations
+and civic organisations in Bengaluru.
+
+27
+00:02:45,450 --> 00:02:53,349
+NammaVoice. A city that listens. Try the
+demo, or explore the code.

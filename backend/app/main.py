@@ -8,7 +8,7 @@ from __future__ import annotations
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, RedirectResponse
 
@@ -118,7 +118,7 @@ app.include_router(complaints.clusters_router)
 
 
 @app.get("/docs", include_in_schema=False)
-def scalar_docs() -> HTMLResponse:
+def scalar_docs(request: Request) -> HTMLResponse:
     """The Scalar API reference."""
     try:
         from scalar_fastapi import get_scalar_api_reference
@@ -129,14 +129,14 @@ def scalar_docs() -> HTMLResponse:
             status_code=501,
         )
     return get_scalar_api_reference(
-        openapi_url=app.openapi_url or "/openapi.json",
+        openapi_url=request.scope.get("root_path", "") + (app.openapi_url or "/openapi.json"),
         title=f"{app.title} reference",
     )
 
 
 @app.get("/", include_in_schema=False)
-def root() -> RedirectResponse:
-    return RedirectResponse(url="/docs")
+def root(request: Request) -> RedirectResponse:
+    return RedirectResponse(url=request.scope.get("root_path", "") + "/docs")
 
 
 @app.get("/health", tags=["meta"])

@@ -7,3 +7,6 @@ frontend/dist/
 .claude/
 __pycache__/
 *.pyc
+submission/
+.venv/
+docker-compose.yml

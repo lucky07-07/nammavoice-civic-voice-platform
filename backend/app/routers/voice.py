@@ -42,12 +42,12 @@ from ..services.bodhan_speech import SpeechUnavailable, synthesize, transcribe
 
 router = APIRouter(prefix="/voice", tags=["voice"])
 
-MAX_AUDIO_BYTES = 25 * 1024 * 1024  # 25 MB, about 20 minutes of compressed speech
+MAX_AUDIO_BYTES = 25 * 1024 * 1024  # Upload guard. Bodhan enforces a separate 30-second duration limit.
 
 
 @router.post("/transcribe", response_model=TranscriptionResult)
 async def transcribe_audio(
-    file: Annotated[UploadFile, File(description="Recorded speech: webm, ogg, wav, mp3 or m4a")],
+    file: Annotated[UploadFile, File(description="Recorded speech: WAV, FLAC, OGG or MP3. Bodhan accepts up to 30 seconds.")],
     language: Annotated[Language | None, Form()] = None,
 ) -> TranscriptionResult:
     """Transcribe a recording with Bodhan indic-transcribe."""

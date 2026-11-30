@@ -96,6 +96,25 @@ question and files nothing. That is the intended behaviour, not a failure.
 
 ## Quick start
 
+### Docker for judges
+
+From the repository root, run:
+
+```sh
+docker compose up --build
+```
+
+Open [NammaVoice](http://localhost:3000). The [API reference](http://localhost:3000/api/docs) and [health endpoint](http://localhost:3000/api/health) use the same origin. The first boot loads ten labelled demo tickets, including two Whitefield pothole reports that the app groups using its 30 m rule.
+
+Open **report** and use the microphone, or enter `There is a pothole near Indiranagar BDA Complex` using the text field. Keep the ticket number and select **track**, then switch to **desk** to see the map, tickets and duplicate cluster. The demo bridge simulates administrative updates in NammaVoice.
+
+Compose uses an embedded SQLite database in the API container with a named volume for tickets and local attachments. Run `docker compose down` to stop it. The named volume keeps the data on the next launch.
+
+The default starts without a `.env` file or API keys. Without Bodhan keys, voice input uses browser speech recognition where supported, and replies use browser text-to-speech. Browser speech may require internet access, a compatible browser and installed voices. Text entry and written status work without speech services. The app uses its deterministic classifier when OpenRouter is unavailable. Map tiles require internet access. To enable optional integrations, copy the root `.env.example` to `.env` and fill in the desired credentials.
+
+### Native development
+
+
 ### 1. Backend
 
 ```powershell
@@ -110,7 +129,7 @@ copy .env.example .env   # then fill in your keys
 API reference (Scalar): <http://localhost:8000/docs> ·
 Health and live capabilities: <http://localhost:8000/health>
 
-### 2. Frontend
+#### 2. Frontend
 
 ```powershell
 cd nammavoice\frontend
@@ -331,7 +350,7 @@ anything that must persist, and run `backend/schema.sql` against it first.
   HTTP 403 `key_model_access_denied`. `BODHAN_TTS_ENABLED=false` is set
   accordingly and replies are spoken by the browser voice. Flip it to `true`
   when a TTS-capable key is available — no code change needed.
-- Speech to text is live and verified end to end against the Bodhan API.
+- A local build with a valid `BODHAN_STT_API_KEY` was verified from browser microphone to Bodhan transcription to a persisted Kannada ticket. The browser sends mono PCM WAV. Check the deployed `/api/health` for the configuration of the public instance.
 - The OpenRouter key currently returns HTTP 401 `User not found`, so the
   deterministic keyword classifier is doing the reasoning. The response says so
   in `notice`, the header pill turns amber, and the thinking trace shows the

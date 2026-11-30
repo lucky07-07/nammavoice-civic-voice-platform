@@ -1,0 +1,30 @@
+services:
+  api:
+    build: ./backend
+    environment:
+      DATABASE_URL: sqlite+pysqlite:////data/nammavoice.db
+      MEDIA_ROOT: /data/media
+      BODHAN_API_KEY: ${BODHAN_API_KEY:-}
+      BODHAN_STT_API_KEY: ${BODHAN_STT_API_KEY:-}
+      BODHAN_TTS_API_KEY: ${BODHAN_TTS_API_KEY:-}
+      BODHAN_TTS_ENABLED: ${BODHAN_TTS_ENABLED:-true}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-google/gemma-4-31b-it}
+      BLOB_READ_WRITE_TOKEN: ${BLOB_READ_WRITE_TOKEN:-}
+    volumes:
+      - civic-data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  web:
+    build: ./frontend
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3000:8080"
+
+volumes:
+  civic-data:

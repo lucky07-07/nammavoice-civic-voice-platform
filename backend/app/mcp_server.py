@@ -25,6 +25,9 @@ import json
 from datetime import datetime, timezone
 from typing import Any
 
+from sqlalchemy import Integer, cast, func, text
+from sqlalchemy.orm import Session
+
 from .config import CATEGORY_DEPARTMENT, SUBMISSION_CHANNEL, VERIFIED_STATUSES, settings
 from .database import SessionLocal
 from .models import Complaint, ComplaintCluster
@@ -37,11 +40,24 @@ from .services import clustering
 TICKET_PREFIX = "NV"
 
 
-def _next_ticket_id(db) -> str:
-    today = datetime.now(timezone.utc).strftime("%Y%m%d")
+def _next_ticket_id(db: Session, now: datetime) -> str:
+    today = now.strftime("%Y%m%d")
     prefix = f"{TICKET_PREFIX}-{today}-"
-    count = db.query(Complaint).filter(Complaint.ticket_id.like(f"{prefix}%")).count()
-    return f"{prefix}{count + 1:04d}"
+    # Hold the write lock through the insert so simultaneous reports cannot
+    # select the same suffix. Seeded tickets can leave gaps in today's IDs.
+    if settings.is_postgres:
+        db.execute(
+            text("SELECT pg_advisory_xact_lock(:namespace, :day)"),
+            {"namespace": 0x4E56, "day": int(today)},
+        )
+    else:
+        db.execute(text("BEGIN IMMEDIATE"))
+    highest = (
+        db.query(func.max(cast(func.substr(Complaint.ticket_id, len(prefix) + 1), Integer)))
+        .filter(Complaint.ticket_id.like(f"{prefix}%"))
+        .scalar()
+    )
+    return f"{prefix}{(highest or 0) + 1:04d}"
 
 
 CATEGORY_GUIDE: dict[str, dict[str, str]] = {
@@ -165,7 +181,7 @@ def create_civic_complaint(
     now = datetime.now(timezone.utc)
     with SessionLocal() as db:
         complaint = Complaint(
-            ticket_id=_next_ticket_id(db),
+            ticket_id=_next_ticket_id(db, now),
             category=category,
             department=CATEGORY_DEPARTMENT[category],
             severity=severity,
